@@ -1,43 +1,57 @@
 "use client"
 
 import { useEffect } from "react"
-import Lenis from "lenis"
 
 export function SmoothScroll() {
   useEffect(() => {
-    // Учитываем настройки доступности
+    // Враховуємо системні налаштування доступності
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches
     if (prefersReducedMotion) return
 
-    const lenis = new Lenis({
-      duration: 1.2,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      orientation: "vertical",
-      gestureOrientation: "vertical",
-      smoothWheel: true,
-      wheelMultiplier: 0.9,
-      touchMultiplier: 1.0,
-      autoResize: true,
+    let isDestroyed = false
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let lenisInstance: any = null
+    let rafId: number | null = null
+
+    // Динамічний імпорт Lenis суто на клієнті для виключення з SSR Turbopack
+    import("lenis").then((mod) => {
+      if (isDestroyed) return
+      const Lenis = mod.default || mod
+
+      const lenis = new Lenis({
+        duration: 1.2,
+        easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        orientation: "vertical",
+        gestureOrientation: "vertical",
+        smoothWheel: true,
+        wheelMultiplier: 0.9,
+        touchMultiplier: 1.0,
+        autoResize: true,
+      })
+
+      // @ts-expect-error глобальний доступ для програмного скролу
+      window.__lenis = lenis
+      lenisInstance = lenis
+
+      function raf(time: number) {
+        if (lenisInstance) {
+          lenisInstance.raf(time)
+        }
+        rafId = requestAnimationFrame(raf)
+      }
+
+      rafId = requestAnimationFrame(raf)
     })
 
-    // @ts-expect-error глобальный доступ для программного плавного скролла
-    window.__lenis = lenis
-
-    let rafId: number
-
-    function raf(time: number) {
-      lenis.raf(time)
-      rafId = requestAnimationFrame(raf)
-    }
-
-    rafId = requestAnimationFrame(raf)
-
     return () => {
-      cancelAnimationFrame(rafId)
-      lenis.destroy()
-      // @ts-expect-error очистка
+      isDestroyed = true
+      if (rafId) cancelAnimationFrame(rafId)
+      if (lenisInstance) {
+        lenisInstance.destroy()
+      }
+      // @ts-expect-error очищення
       delete window.__lenis
     }
   }, [])
