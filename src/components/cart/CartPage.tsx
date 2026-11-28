@@ -3,7 +3,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { useEffect, useRef } from "react"
-import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react"
+import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react"
 
 import { useCart } from "@/components/cart/CartContext"
 import { Badge } from "@/components/ui/badge"
@@ -56,8 +56,14 @@ export function CartPage() {
           <p className="mt-4 text-muted-foreground">
             Додайте товари з каталогу — ми збережемо їх навіть після оновлення сторінки.
           </p>
-          <Button className="mt-7" asChild>
-            <Link href="/#catalog">До каталогу</Link>
+          <Button
+            className="mt-7 group h-11 rounded-full px-7 text-sm font-semibold tracking-wide transition-all duration-200 shadow-sm cursor-pointer border-0 bg-foreground text-background hover:bg-foreground/90 dark:bg-gradient-to-r dark:from-[#E5C158] dark:via-[#F3D078] dark:to-[#D4AF37] dark:text-[#14110C] dark:shadow-[0_4px_20px_-4px_rgba(212,175,55,0.4)] hover:scale-[1.02] active:scale-[0.98]"
+            asChild
+          >
+            <Link href="/#catalog" className="inline-flex items-center gap-2">
+              <span>До каталогу</span>
+              <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
+            </Link>
           </Button>
         </div>
       </div>
@@ -83,14 +89,15 @@ export function CartPage() {
           {items.map(({ product, quantity }) => (
             <article
               key={product.id}
-              className="grid gap-4 rounded-2xl border border-border bg-card p-4 sm:grid-cols-[7rem_minmax(0,1fr)_auto] sm:items-center"
+              className="grid grid-cols-[72px_minmax(0,1fr)] gap-4 rounded-2xl border border-border bg-card p-4 sm:grid-cols-[7rem_minmax(0,1fr)_auto] sm:items-center"
             >
-              <div className="relative aspect-square overflow-hidden rounded-xl bg-muted">
+              <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-border/60 bg-muted">
                 <Image
                   src={product.mainImageUrl}
                   alt={product.name}
                   fill
-                  sizes="112px"
+                  loading="lazy"
+                  sizes="(min-width: 640px) 112px, 72px"
                   className="object-cover"
                 />
               </div>
@@ -156,7 +163,7 @@ export function CartPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
+              <div className="col-span-2 flex items-center justify-between gap-4 sm:col-span-1 sm:flex-col sm:items-end">
                 <p className="font-semibold">{formatPrice(product.price * quantity)}</p>
                 <Button
                   type="button"
@@ -173,8 +180,8 @@ export function CartPage() {
           ))}
         </section>
 
-        <aside className="h-fit rounded-2xl border border-border bg-card p-5 lg:sticky lg:top-28">
-          <h2 className="text-lg font-semibold">Підсумок</h2>
+        <aside className="h-fit rounded-2xl border border-[#D4AF37]/25 bg-card p-5 shadow-luxury lg:sticky lg:top-28">
+          <h2 className="font-heading text-lg font-semibold">Підсумок</h2>
           <div className="mt-5 space-y-3 text-sm">
             <div className="flex items-center justify-between text-muted-foreground">
               <span>Товари</span>
@@ -189,7 +196,10 @@ export function CartPage() {
               <span>{formatPrice(totalPrice)}</span>
             </div>
           </div>
-          <Button className="mt-6 w-full" size="lg" asChild>
+          <Button
+            className="mt-5 h-10.5 w-full rounded-full border-0 bg-[#181512] text-[#FAF8F5] hover:bg-[#2A231D] dark:bg-gradient-to-r dark:from-[#E5C158] dark:via-[#F3D078] dark:to-[#D4AF37] dark:text-[#14110C] dark:hover:brightness-105 text-xs sm:text-sm font-semibold tracking-wide shadow-sm"
+            asChild
+          >
             <Link href="/checkout">Перейти до оформлення</Link>
           </Button>
           <p className="mt-3 text-center text-xs leading-5 text-muted-foreground">

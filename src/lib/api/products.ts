@@ -1,6 +1,7 @@
-import type { Product, ProductImage } from "@/types/product"
+import type { Product, ProductImage, ProductPage } from "@/types/product"
 
 import { ApiError, apiFetch } from "@/lib/api/client"
+import { mapProductFlags, type ProductFlagsDto } from "@/lib/api/product-flags"
 
 interface ProductImageDto extends ProductImage {
   id: string
@@ -9,7 +10,20 @@ interface ProductImageDto extends ProductImage {
   sortOrder: number
 }
 
-interface ProductDto {
+interface ProductVariantDto extends ProductFlagsDto {
+  id: string
+  name?: string | null
+  slug?: string | null
+  price?: number | string | null
+  oldPrice?: number | string | null
+  height?: string | null
+  inStock?: boolean | null
+  isCurrent?: boolean | null
+}
+
+interface ProductDto extends ProductFlagsDto {
+  reviewCount?: number | null
+  averageRating?: number | null
   id: string
   categoryId?: string | null
   categoryName?: string | null
@@ -31,6 +45,7 @@ interface ProductDto {
   createdAt?: string
   updatedAt?: string
   images?: ProductImageDto[] | null
+  variants?: ProductVariantDto[] | null
 }
 
 interface ProductPageDto {
@@ -43,8 +58,14 @@ interface ProductPageDto {
 
 interface GetProductsOptions {
   search?: string
+  sortBy?: "date_desc" | "price_asc" | "price_desc"
+  minPrice?: number
+  maxPrice?: number
+  inStock?: boolean
   categoryId?: string
+  categoryIds?: string[]
   pageSize?: number
+  includeDetails?: boolean
 }
 
 const DEFAULT_PAGE_SIZE = 100
@@ -101,19 +122,17 @@ function isProductPageDto(value: unknown): value is ProductPageDto {
   const page = value as Record<string, unknown>
   const items = page.items ?? page.Items
 
-  return (
-    (Array.isArray(items) && items.every(isProductDto)) ||
-    (typeof page.totalPages === "number" || typeof page.TotalPages === "number" || page.totalPages == null || page.TotalPages == null)
-  )
+  return Array.isArray(items) && items.every(isProductDto)
 }
 
-async function getProductsPage(
+async function fetchProductsPage(
   options: GetProductsOptions & { pageNumber: number }
 ): Promise<ProductPageDto> {
   const query = new URLSearchParams({
     OnlyActive: "true",
     PageNumber: String(options.pageNumber),
     PageSize: String(options.pageSize ?? DEFAULT_PAGE_SIZE),
+    Summary: String(!options.includeDetails),
   })
 
   const search = options.search?.trim()
@@ -121,24 +140,30 @@ async function getProductsPage(
   if (search) {
     query.set("Search", search)
   }
+  if (options.sortBy) query.set("SortBy", options.sortBy)
+  if (options.minPrice !== undefined) query.set("MinPrice", String(options.minPrice))
+  if (options.maxPrice !== undefined) query.set("MaxPrice", String(options.maxPrice))
+  if (options.inStock) query.set("InStock", "true")
 
   if (options.categoryId) {
     query.set("CategoryId", options.categoryId)
   }
 
+  for (const categoryId of [...new Set(options.categoryIds ?? [])].sort()) {
+    query.append("CategoryIds", categoryId)
+  }
+
   const payload = await apiFetch<unknown>(
     `products?${query.toString()}`,
-    {
-      next: {
-        revalidate: 60,
-        tags: ["products"],
-      },
-    }
+    productFetchOptions
   )
 
   if (Array.isArray(payload)) {
     return {
-      items: payload.filter(isProductDto),
+      items: payload.map((item) => {
+        if (!isProductDto(item)) throw new Error("Backend returned an invalid product")
+        return item
+      }),
       totalCount: payload.length,
       pageNumber: options.pageNumber,
       pageSize: options.pageSize ?? DEFAULT_PAGE_SIZE,
@@ -152,15 +177,24 @@ async function getProductsPage(
 
   const raw = payload as unknown as Record<string, unknown>
   const items = ((raw.items ?? raw.Items) as ProductDto[] | null) ?? []
-  const totalPages = Number(raw.totalPages ?? raw.TotalPages) || 1
-  const totalCount = Number(raw.totalCount ?? raw.TotalCount) || items.length
+  const pageSize = Number(raw.pageSize ?? raw.PageSize) || items.length || options.pageSize || DEFAULT_PAGE_SIZE
+  const totalCount = raw.totalCount ?? raw.TotalCount
+  const totalPages = raw.totalPages ?? raw.TotalPages
+
+  // Use the server's effective page size: the API may cap it below the request.
+  const pageCount = totalPages ?? (typeof totalCount === "number"
+    ? Math.ceil(totalCount / pageSize)
+    : undefined)
+  if (pageCount !== undefined && (!Number.isSafeInteger(pageCount) || Number(pageCount) < 0)) {
+    throw new Error("Backend returned invalid product pagination")
+  }
 
   return {
     items,
-    totalCount,
+    totalCount: typeof totalCount === "number" ? totalCount : undefined,
     pageNumber: options.pageNumber,
-    pageSize: options.pageSize ?? DEFAULT_PAGE_SIZE,
-    totalPages,
+    pageSize,
+    totalPages: pageCount as number | undefined,
   }
 }
 
@@ -191,6 +225,11 @@ function toProduct(product: ProductDto): Product {
     dropPrice,
     oldPrice,
     stock,
+    isActive: product.isActive === true,
+    ...mapProductFlags(product),
+    reviewCount: product.reviewCount ?? 0,
+    averageRating: product.averageRating ?? null,
+    updatedAt: product.updatedAt,
     mainImageUrl: product.mainImageUrl?.trim() || PRODUCT_IMAGE_PLACEHOLDER,
     categoryId: String(product.categoryId || ""),
     categoryName: product.categoryName ?? null,
@@ -202,32 +241,104 @@ function toProduct(product: ProductDto): Product {
     images: (product.images ?? [])
       .map(toProductImage)
       .filter((image): image is ProductImage => image !== null),
+    variants: (product.variants ?? []).map((v) => ({
+      id: String(v.id),
+      name: v.name?.trim() || "",
+      slug: v.slug?.trim() || "",
+      price: Number(v.price) || 0,
+      oldPrice: v.oldPrice != null ? Number(v.oldPrice) : null,
+      height: v.height?.trim() || "",
+      inStock: Boolean(v.inStock),
+      isCurrent: Boolean(v.isCurrent),
+      ...mapProductFlags(v),
+    })),
     badge: oldPrice != null && oldPrice > price ? "sale" : undefined,
   }
+}
+
+// Bounded Summary lookup for PDP variants and other single-page consumers.
+// Grouped storefront pagination uses getProducts so its totals count models.
+export async function getCatalogProductsPage(
+  options: Omit<GetProductsOptions, "pageSize" | "includeDetails"> & { pageNumber?: number } = {}
+): Promise<ProductPage> {
+  const pageNumber = options.pageNumber ?? 1
+  if (!Number.isSafeInteger(pageNumber) || pageNumber < 1 || pageNumber > 2147483647) {
+    throw new Error("Invalid catalog page number")
+  }
+  const page = await fetchProductsPage({ ...options, pageNumber, pageSize: 24 })
+  if (page.totalCount === undefined || !Number.isSafeInteger(page.totalCount) || page.totalCount < 0 ||
+      page.totalPages === undefined || !page.pageSize || page.pageSize > 24 || page.items.length > 24) {
+    throw new Error("Backend returned invalid catalog pagination")
+  }
+  return {
+    items: page.items.map(toProduct),
+    totalCount: page.totalCount,
+    pageNumber,
+    pageSize: page.pageSize,
+    totalPages: page.totalPages,
+  }
+}
+
+// Variant lookups need more than the 24 items displayed by the catalog page.
+export async function getProductOptionsSearchPage(search: string, categoryId: string): Promise<Product[]> {
+  const page = await fetchProductsPage({ search, categoryId, pageNumber: 1, pageSize: 100 })
+  if ((page.pageSize ?? 100) > 100 || page.items.length > 100) throw new Error("Backend returned invalid variant pagination")
+  return page.items.map(toProduct)
+}
+
+export async function getHeroProductCandidates(categoryId: string): Promise<Product[]> {
+  const page = await fetchProductsPage({
+    categoryId,
+    inStock: true,
+    pageNumber: 1,
+    pageSize: 20,
+  })
+
+  return page.items
+    .map(toProduct)
+    .filter((item) => item.slug && item.price > 0 && item.mainImageUrl !== PRODUCT_IMAGE_PLACEHOLDER)
 }
 
 export async function getProducts(
   options: GetProductsOptions = {}
 ): Promise<Product[]> {
   const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE
-  const firstPage = await getProductsPage({
+  const firstPage = await fetchProductsPage({
     ...options,
     pageNumber: 1,
     pageSize,
   })
-  const products = [...(firstPage.items ?? [])]
-  const totalPages = firstPage.totalPages ?? 1
+  const products = [...firstPage.items]
+  const seen = new Set(products.map((product) => product.id))
+  const appendPage = (page: ProductPageDto) => {
+    const newItems = page.items.filter((product) => !seen.has(product.id))
+    if (page.items.length > 0 && newItems.length === 0) {
+      throw new Error("Backend repeated a products page; refusing a truncated catalog")
+    }
+    for (const product of newItems) seen.add(product.id)
+    products.push(...newItems)
+  }
 
-  for (let pageNumber = 2; pageNumber <= totalPages; pageNumber += 1) {
-    try {
-      const page = await getProductsPage({
-        ...options,
-        pageNumber,
-        pageSize,
-      })
-      products.push(...(page.items ?? []))
-    } catch {
-      break
+  if (firstPage.totalPages !== undefined) {
+    // Bound concurrency so a cold catalog does not wait for every page in series.
+    for (let start = 2; start <= firstPage.totalPages; start += 4) {
+      const pages = await Promise.all(
+        Array.from({ length: Math.min(4, firstPage.totalPages - start + 1) }, (_, index) =>
+          fetchProductsPage({ ...options, pageNumber: start + index, pageSize })
+        )
+      )
+      for (const page of pages) appendPage(page)
+    }
+    if (firstPage.totalCount !== undefined && products.length !== firstPage.totalCount) {
+      throw new Error("Backend returned an incomplete products catalog")
+    }
+  } else if (firstPage.items.length > 0) {
+    // Older API deployments may omit totals. Continue until an empty page,
+    // rather than treating their first (possibly capped) page as the catalog.
+    for (let pageNumber = 2; ; pageNumber += 1) {
+      const page = await fetchProductsPage({ ...options, pageNumber, pageSize })
+      if (page.items.length === 0) break
+      appendPage(page)
     }
   }
 

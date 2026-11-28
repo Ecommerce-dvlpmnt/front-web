@@ -1,47 +1,50 @@
+import { Suspense } from "react"
 import { notFound } from "next/navigation"
+import { getCategoryBySlug } from "@/lib/api/categories"
+import { getSeoData } from "@/lib/api/seo"
+import { catalogMetadata } from "@/lib/seo/metadata"
 
-import { CatalogSection } from "@/components/catalog/CatalogSection"
-import {
-  buildCategoryTree,
-  getCategories,
-  getCategoryBySlug,
-} from "@/lib/api/categories"
-import { getProducts } from "@/lib/api/products"
+import { CatalogSkeleton } from "@/features/catalog/CatalogSkeleton"
+import { StorefrontCatalog } from "@/features/catalog/StorefrontCatalog"
+import { CatalogFilters } from "@/features/catalog/CatalogFilters"
+import { getCatalogFilters, getCatalogPageNumber, getCatalogQuery, type CatalogSearchParams } from "@/features/catalog/navigation"
 
 interface CategoryPageProps {
-  params: Promise<{
-    slug: string
-  }>
+  params: Promise<{ slug: string }>
+  searchParams: Promise<CatalogSearchParams>
 }
 
-export default async function CategoryPage({
-  params,
-}: CategoryPageProps) {
-  const { slug } = await params
-  const category = await getCategoryBySlug(slug)
+export async function generateMetadata({ params, searchParams }: CategoryPageProps) {
+  const [{ slug }, query] = await Promise.all([params, searchParams])
+  const [category, seo] = await Promise.all([getCategoryBySlug(slug), getSeoData("category", slug)])
+  if (!category || !category.isActive) notFound()
+  // Legacy API metaTitle can contain the former supplier's brand.
+  const title = seo.metaTitle && !/Ялинка Року|yalynka-roku/iu.test(seo.metaTitle) ? seo.metaTitle : `${category.name} — Jingle Decor`
+  return catalogMetadata(`/catalog/${encodeURIComponent(slug)}`, title,
+    seo.metaDescription || `${category.name}: доступні моделі, ціни та характеристики. Замовляйте у Jingle Decor з доставкою по Україні.`, query)
+}
 
-  if (!category) {
-    notFound()
-  }
-
-  const [products, categories] = await Promise.all([
-    getProducts(),
-    getCategories({ onlyActive: true })
-      .then(buildCategoryTree)
-      .catch(() => []),
-  ])
+export default async function CategoryPage({ params, searchParams }: CategoryPageProps) {
+  const [{ slug }, query] = await Promise.all([params, searchParams])
+  const pageNumber = getCatalogPageNumber(query.page)
+  const searchQuery = getCatalogQuery(query.query ?? query.search)
+  const filters = getCatalogFilters(query)
 
   return (
-    <div className="bg-background">
-      <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
-        <CatalogSection
-          eyebrow="Категорія"
-          title={category.name}
-          description="Зібрали товари цієї категорії, щоб вам було простіше обрати особливу річ."
-          products={products}
-          categories={categories}
-          activeCategorySlug={category.slug}
-        />
+    <div className="relative overflow-x-clip bg-background">
+      <div
+        className="pointer-events-none absolute top-16 left-1/2 -z-0 h-[28rem] w-[60rem] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(212,175,55,0.08),transparent_68%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(24,62,46,0.45),transparent_68%)] blur-2xl"
+        aria-hidden="true"
+      />
+      <div className="relative z-10 mx-auto max-w-7xl px-3.5 py-4 sm:px-6 sm:py-7 lg:px-8 lg:py-8">
+        <div id="catalog" className="scroll-mt-24 pt-3 sm:pt-5">
+          <CatalogFilters categorySlug={slug} searchQuery={searchQuery} filters={filters} />
+          <div className="min-h-[520px] transition-opacity duration-300">
+            <Suspense key={`${slug}:${searchQuery}:${pageNumber}:${JSON.stringify(filters)}`} fallback={<CatalogSkeleton />}>
+              <StorefrontCatalog categorySlug={slug} searchQuery={searchQuery} pageNumber={pageNumber} filters={filters} />
+            </Suspense>
+          </div>
+        </div>
       </div>
     </div>
   )

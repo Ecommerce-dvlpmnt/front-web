@@ -1,5 +1,6 @@
 import { ApiError, apiFetch } from "@/lib/api/client"
 import { adminApiFetch } from "@/lib/api/admin/auth"
+import { mapProductFlags, type ProductFlagsDto } from "@/lib/api/product-flags"
 import type {
   AdminProduct,
   ProductImage,
@@ -28,6 +29,9 @@ export interface ProductInput {
   metaDescription: string | null
   weightKg: number | null
   isActive: boolean
+  showOnHomepage?: boolean
+  isRecommended?: boolean
+  isFeatured?: boolean
   images: ProductImageInput[]
 }
 
@@ -37,9 +41,18 @@ export interface GetAdminProductsOptions {
   search?: string
   onlyActive?: boolean
   pageSize?: number
+  pageNumber?: number
 }
 
-interface ProductDto {
+export interface AdminProductPage {
+  items: AdminProduct[]
+  totalCount: number
+  pageNumber: number
+  pageSize: number
+  totalPages: number
+}
+
+interface ProductDto extends ProductFlagsDto {
   id: string
   categoryId?: string | null
   categoryName?: string | null
@@ -78,7 +91,7 @@ interface ProductPageDto {
   totalPages?: number
 }
 
-const DEFAULT_PAGE_SIZE = 100
+const DEFAULT_PAGE_SIZE = 25
 const PRODUCT_IMAGE_PLACEHOLDER = "/product-placeholder.svg"
 
 const productFetchOptions = {
@@ -186,6 +199,7 @@ function toAdminProduct(product: ProductDto): AdminProduct {
     weightKg,
     supplierId: String(product.supplierId || ""),
     isActive: product.isActive !== false,
+    ...mapProductFlags(product),
     createdAt: product.createdAt || new Date().toISOString(),
     updatedAt: product.updatedAt || new Date().toISOString(),
     images,
@@ -208,23 +222,10 @@ async function getProductsPage(
   const search = options.search?.trim()
   if (search) query.set("Search", search)
 
-  let payload: unknown
-  try {
-    payload = await adminApiFetch<unknown>(
-      `admin/products?${query.toString()}`,
-      productFetchOptions
-    )
-  } catch (error) {
-    // Якщо admin/products недоступний (404, без токена тощо), безпечно пробуємо витягнути товари зі стандартного ендпоінту
-    try {
-      payload = await apiFetch<unknown>(
-        `products?${query.toString()}`,
-        productFetchOptions
-      )
-    } catch {
-      throw error
-    }
-  }
+  const payload = await adminApiFetch<unknown>(
+    `admin/products?${query.toString()}`,
+    productFetchOptions
+  )
 
   // Якщо бекенд повернув прямий масив товарів замість обгортки PagedResult
   if (Array.isArray(payload)) {
@@ -243,8 +244,8 @@ async function getProductsPage(
 
   const raw = payload as unknown as Record<string, unknown>
   const items = ((raw.items ?? raw.Items) as ProductDto[] | null) ?? []
-  const totalPages = Number(raw.totalPages ?? raw.TotalPages) || 1
-  const totalCount = Number(raw.totalCount ?? raw.TotalCount) || items.length
+  const totalPages = Number(raw.totalPages ?? raw.TotalPages ?? 0)
+  const totalCount = Number(raw.totalCount ?? raw.TotalCount ?? items.length)
 
   return {
     items,
@@ -255,32 +256,23 @@ async function getProductsPage(
   }
 }
 
-export async function getAdminProducts(
+export async function getAdminProductsPage(
   options: GetAdminProductsOptions = {}
-): Promise<AdminProduct[]> {
-  const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE
-  const firstPage = await getProductsPage({
+): Promise<AdminProductPage> {
+  const pageSize = Math.min(100, Math.max(1, options.pageSize ?? DEFAULT_PAGE_SIZE))
+  const pageNumber = Math.max(1, options.pageNumber ?? 1)
+  const page = await getProductsPage({
     ...options,
-    pageNumber: 1,
+    pageNumber,
     pageSize,
   })
-  const products = [...(firstPage.items ?? [])]
-  const totalPages = firstPage.totalPages ?? 1
-
-  for (let pageNumber = 2; pageNumber <= totalPages; pageNumber += 1) {
-    try {
-      const page = await getProductsPage({
-        ...options,
-        pageNumber,
-        pageSize,
-      })
-      products.push(...(page.items ?? []))
-    } catch {
-      break
-    }
+  return {
+    items: (page.items ?? []).map(toAdminProduct),
+    totalCount: page.totalCount ?? 0,
+    pageNumber,
+    pageSize,
+    totalPages: page.totalPages ?? 0,
   }
-
-  return products.map(toAdminProduct)
 }
 
 async function getProductByPath(path: string): Promise<AdminProduct> {

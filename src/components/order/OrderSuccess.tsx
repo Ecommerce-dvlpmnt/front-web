@@ -2,17 +2,19 @@
 
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
-import { Check, Clipboard, CreditCard, Landmark, PackageCheck } from "lucide-react"
+import { ArrowRight, Check, CreditCard, Landmark, PackageCheck } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { getLastOrder, getOrderByPublicId, type BackendOrder, type LocalOrder } from "@/lib/api/orders"
 import { pushPurchase } from "@/lib/analytics/data-layer"
 import { formatPrice } from "@/lib/formatters/price"
+import { IbanPaymentDetails } from "@/features/checkout/IbanPaymentDetails"
 import { shopConfig } from "@/lib/config/shop"
+import { getMonobankOrderStatus } from "@/lib/api/monobank"
 
 export function OrderSuccess() {
   const [order, setOrder] = useState<(BackendOrder | LocalOrder) | null | undefined>(undefined)
-  const [isCopied, setIsCopied] = useState(false)
+  const [detectedMonobank, setDetectedMonobank] = useState(false)
   const hasReportedPurchase = useRef(false)
 
   useEffect(() => {
@@ -31,12 +33,6 @@ export function OrderSuccess() {
   useEffect(() => {
     if (!order || hasReportedPurchase.current) return
 
-    const reportKey = `lumiere:purchase-reported:${order.publicId}`
-    if (window.sessionStorage.getItem(reportKey)) {
-      hasReportedPurchase.current = true
-      return
-    }
-
     hasReportedPurchase.current = true
     const analyticsItems = getLastOrder(order.publicId)?.analyticsItems ??
       ("analyticsItems" in order ? order.analyticsItems : order.items.map(item => ({
@@ -51,26 +47,17 @@ export function OrderSuccess() {
       analyticsItems,
       "totalPrice" in order ? order.totalPrice : order.total
     )
-    window.sessionStorage.setItem(reportKey, "1")
   }, [order])
 
-  async function copyPaymentDetails() {
-    if (!order || !isOnlinePayment(order)) return
-
-    const details = [
-      `Отримувач: ${shopConfig.payment.ibanRecipient || "Не налаштовано"}`,
-      `IBAN: ${shopConfig.payment.iban || "Не налаштовано"}`,
-      `Призначення: Оплата замовлення №${orderNumber(order)}`,
-    ].join("\n")
-
-    try {
-      await navigator.clipboard.writeText(details)
-      setIsCopied(true)
-      window.setTimeout(() => setIsCopied(false), 2200)
-    } catch {
-      setIsCopied(false)
-    }
-  }
+  useEffect(() => {
+    if (!order || order.paymentMethod !== "Online" || !shopConfig.payment.monobankEnabled) return
+    if (getLastOrder(order.publicId)?.paymentMethod === "Monobank") return
+    const controller = new AbortController()
+    getMonobankOrderStatus(order.publicId, controller.signal)
+      .then(() => { if (!controller.signal.aborted) setDetectedMonobank(true) })
+      .catch(() => { /* IBAN orders have no Monobank invoice. */ })
+    return () => controller.abort()
+  }, [order])
 
   if (order === undefined) {
     return (
@@ -93,15 +80,22 @@ export function OrderSuccess() {
           <p className="mt-4 text-muted-foreground">
             Сесія замовлення завершилася або сторінку відкрито без оформлення.
           </p>
-          <Button className="mt-7" asChild>
-            <Link href="/#catalog">До каталогу</Link>
+          <Button
+            className="mt-7 group h-11 rounded-full px-7 text-sm font-semibold tracking-wide transition-all duration-200 shadow-sm cursor-pointer border-0 bg-foreground text-background hover:bg-foreground/90 dark:bg-gradient-to-r dark:from-[#E5C158] dark:via-[#F3D078] dark:to-[#D4AF37] dark:text-[#14110C] dark:shadow-[0_4px_20px_-4px_rgba(212,175,55,0.4)] hover:scale-[1.02] active:scale-[0.98]"
+            asChild
+          >
+            <Link href="/#catalog" className="inline-flex items-center gap-2">
+              <span>До каталогу</span>
+              <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
+            </Link>
           </Button>
         </div>
       </div>
     )
   }
 
-  const isIban = isOnlinePayment(order)
+  const isMonobank = getLastOrder(order.publicId)?.paymentMethod === "Monobank" || detectedMonobank
+  const isIban = isOnlinePayment(order) && !isMonobank
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:py-20">
@@ -120,7 +114,7 @@ export function OrderSuccess() {
         </p>
       </div>
 
-      <div className="mt-10 rounded-2xl border border-border bg-card p-5 sm:p-7">
+      <div className="mt-10 rounded-2xl border border-[#D4AF37]/25 bg-card p-5 sm:p-7 shadow-luxury">
         <div className="flex items-center justify-between gap-4 border-b border-border pb-5">
           <span className="text-muted-foreground">Сума замовлення</span>
           <strong className="text-xl">{formatPrice("totalPrice" in order ? order.totalPrice : order.total)}</strong>
@@ -128,16 +122,18 @@ export function OrderSuccess() {
 
         <div className="mt-5 flex items-start gap-3">
           {isIban ? (
-            <Landmark className="mt-0.5 size-5 text-muted-foreground" aria-hidden="true" />
+            <Landmark className="mt-0.5 size-5 text-[#8C5E14] dark:text-[#F3D078]" aria-hidden="true" />
           ) : (
-            <CreditCard className="mt-0.5 size-5 text-muted-foreground" aria-hidden="true" />
+            <CreditCard className="mt-0.5 size-5 text-[#8C5E14] dark:text-[#F3D078]" aria-hidden="true" />
           )}
           <div>
             <h2 className="font-semibold">
-              {isIban ? "Оплата за реквізитами IBAN" : "Оплата при отриманні"}
+              {isMonobank ? "Оплата карткою онлайн" : isIban ? "Оплата за реквізитами IBAN" : "Оплата при отриманні"}
             </h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              {isIban
+              {isMonobank
+                ? "Перевірте статус платежу або перейдіть до оплати замовлення."
+                : isIban
                 ? "Замовлення зарезервовано. Ми почнемо комплектацію та відправку після підтвердження оплати."
                 : "Замовлення буде відправлено Новою Поштою з оплатою при отриманні у вибраній точці."}
             </p>
@@ -145,40 +141,17 @@ export function OrderSuccess() {
         </div>
 
         {isIban && (
-          <div className="mt-6 rounded-xl border border-border bg-muted/40 p-4 sm:p-5">
-            <div className="space-y-3 text-sm">
-              <div>
-                <p className="text-xs text-muted-foreground">Отримувач</p>
-                <p className="mt-1 font-medium">
-                  {shopConfig.payment.ibanRecipient || "Реквізити ще не налаштовані"}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">IBAN</p>
-                <p className="mt-1 break-all font-mono font-medium">
-                  {shopConfig.payment.iban || "Реквізити ще не налаштовані"}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Призначення платежу</p>
-                <p className="mt-1 font-medium">Оплата замовлення №{orderNumber(order)}</p>
-              </div>
-            </div>
-            <Button className="mt-5 w-full sm:w-auto" variant="outline" onClick={copyPaymentDetails}>
-              {isCopied ? <Check /> : <Clipboard />}
-              {isCopied ? "Скопійовано" : "Скопіювати реквізити"}
-            </Button>
-            {isCopied && (
-              <p className="mt-2 text-sm text-emerald-700 dark:text-emerald-300" role="status">
-                Реквізити скопійовано в буфер обміну.
-              </p>
-            )}
-            {!shopConfig.payment.iban && (
-              <p className="mt-3 text-xs text-amber-700 dark:text-amber-300">
-                Перед запуском оплату потрібно доповнити реальними реквізитами у налаштуваннях магазину.
-              </p>
-            )}
-          </div>
+          <IbanPaymentDetails
+            amount={"totalPrice" in order ? order.totalPrice : order.total}
+            orderNumber={orderNumber(order)}
+          />
+        )}
+        {isMonobank && (
+          <Button asChild className="mt-5 h-10 rounded-full border-0 bg-[#181512] px-6 text-xs sm:text-sm font-semibold text-[#FAF8F5] hover:bg-[#2A231D] dark:bg-gradient-to-r dark:from-[#E5C158] dark:via-[#F3D078] dark:to-[#D4AF37] dark:text-[#14110C]">
+            <Link href={`/payment-result?publicId=${encodeURIComponent(order.publicId)}`}>
+              {"paymentStatus" in order && order.paymentStatus === "Paid" ? "Переглянути оплату" : "Перейти до оплати / перевірити статус"}
+            </Link>
+          </Button>
         )}
       </div>
 
@@ -190,8 +163,15 @@ export function OrderSuccess() {
       </div>
 
       <div className="mt-8 flex justify-center">
-        <Button asChild>
-          <Link href="/#catalog">Продовжити покупки</Link>
+        <Button
+          asChild
+          size="lg"
+          className="group h-11 rounded-full px-7 text-sm font-semibold tracking-wide transition-all duration-200 shadow-sm cursor-pointer border-0 bg-foreground text-background hover:bg-foreground/90 dark:bg-gradient-to-r dark:from-[#E5C158] dark:via-[#F3D078] dark:to-[#D4AF37] dark:text-[#14110C] dark:shadow-[0_4px_20px_-4px_rgba(212,175,55,0.4)] hover:scale-[1.02] active:scale-[0.98]"
+        >
+          <Link href="/#catalog" className="inline-flex items-center gap-2">
+            <span>Продовжити покупки</span>
+            <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
+          </Link>
         </Button>
       </div>
     </div>

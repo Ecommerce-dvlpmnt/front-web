@@ -7,9 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-sans-loaded), Inter, ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  --font-heading: Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-heading-loaded), var(--font-sans-loaded), ui-sans-serif, system-ui, sans-serif;
   --color-gold: #D4AF37;
   --color-gold-light: #F3D078;
   --color-ruby: #7A1C24;
@@ -92,20 +92,20 @@
   /* Тёмная тема: глубокий хвойно-ночной фон (#0B0F0E), тёплое золото (#D4AF37/#F3D078) и бордово-рубиновый (#7A1C24) */
   --background: #0B0F0E;
   --foreground: #F5F3EC;
-  --card: #121816;
+  --card: #131B18;
   --card-foreground: #F5F3EC;
-  --popover: #121816;
+  --popover: #131B18;
   --popover-foreground: #F5F3EC;
   --primary: #D4AF37;
   --primary-foreground: #0B0F0E;
-  --secondary: #17211D;
+  --secondary: #18231E;
   --secondary-foreground: #F5F3EC;
-  --muted: #17211D;
-  --muted-foreground: #94A39B;
+  --muted: #18231E;
+  --muted-foreground: #98A8A0;
   --accent: #1C2822;
   --accent-foreground: #F3D078;
   --destructive: #7A1C24;
-  --border: #1E2824;
+  --border: #22302A;
   --input: #23302B;
   --ring: #D4AF37;
   --chart-1: #D4AF37;
@@ -113,13 +113,13 @@
   --chart-3: #7A1C24;
   --chart-4: #2D3D36;
   --chart-5: #17211D;
-  --sidebar: #121816;
+  --sidebar: #131B18;
   --sidebar-foreground: #F5F3EC;
   --sidebar-primary: #D4AF37;
   --sidebar-primary-foreground: #0B0F0E;
   --sidebar-accent: #1C2822;
   --sidebar-accent-foreground: #F3D078;
-  --sidebar-border: #1E2824;
+  --sidebar-border: #22302A;
   --sidebar-ring: #D4AF37;
 }
 
@@ -132,12 +132,38 @@
     scroll-behavior: smooth;
     scroll-padding-top: 5.5rem;
   }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+  }
+
+  /* Адаптив для больших мониторов (QHD, ultrawide, 4K).
+     До 1920px ничего не меняется: 1rem = 16px.
+     Шире 1920px базовый размер плавно растёт: 2560px → ~18.7px, 3840px → 24px (максимум 150%).
+     Почти все размеры Tailwind заданы в rem, поэтому контейнер max-w-7xl,
+     шрифты и отступы увеличиваются пропорционально, а сайт не превращается
+     в узкую полоску посреди экрана.
+     Брейкпоинты sm/md/lg в медиазапросах этим правилом не затрагиваются. */
+  @media (min-width: 120rem) {
+    html {
+      font-size: clamp(100%, 0.5rem + 0.4167vw, 150%);
+    }
+  }
+
   body {
     @apply bg-background text-foreground antialiased selection:bg-[#d4af37]/25 selection:text-foreground;
+    background-image:
+      radial-gradient(ellipse at 50% -120px, rgba(212, 175, 55, 0.09) 0%, transparent 62%),
+      radial-gradient(ellipse at 10% 35%, rgba(212, 175, 55, 0.04) 0%, transparent 50%),
+      radial-gradient(ellipse at 90% 70%, rgba(180, 145, 85, 0.045) 0%, transparent 55%);
+    background-repeat: no-repeat;
     transition: background-color 0.2s ease, color 0.15s ease;
   }
   .dark body {
-    background-image: radial-gradient(ellipse at 50% -100px, rgba(212, 175, 55, 0.08) 0%, transparent 65%);
+    background-image:
+      radial-gradient(ellipse at 50% -100px, rgba(212, 175, 55, 0.1) 0%, transparent 62%),
+      radial-gradient(ellipse at 88% 28%, rgba(22, 58, 44, 0.42) 0%, transparent 55%),
+      radial-gradient(ellipse at 12% 72%, rgba(20, 48, 36, 0.35) 0%, transparent 55%);
     background-repeat: no-repeat;
   }
 
@@ -278,6 +304,31 @@ html.lenis, html.lenis body {
   }
 }
 
+.snow-particle-warm {
+  background-color: #CEA246;
+  box-shadow: 0 0 6px 1px rgba(212, 175, 55, 0.36);
+}
+.dark .snow-particle-warm {
+  background-color: #FFF2CF;
+  box-shadow: 0 0 8px 1.5px rgba(243, 208, 120, 0.52);
+}
+
+.snow-particle-cool {
+  background-color: #A8B1BC;
+  box-shadow: 0 0 5px 1px rgba(160, 170, 185, 0.3);
+}
+.dark .snow-particle-cool {
+  background-color: #FFFFFF;
+  box-shadow: 0 0 8px 1.5px rgba(255, 255, 255, 0.6);
+}
+
+@media (max-width: 767px) {
+  .snow-particle-warm,
+  .snow-particle-cool {
+    box-shadow: none;
+  }
+}
+
 @keyframes bannerShimmer {
   0% {
     transform: translateX(-120%);
@@ -291,6 +342,90 @@ html.lenis, html.lenis body {
   animation: bannerShimmer 4s ease-in-out infinite;
 }
 
+@keyframes logoShimmerSweep {
+  0%, 48% {
+    transform: translateX(-150%) skewX(-22deg);
+    opacity: 0;
+  }
+  55% {
+    transform: translateX(-41%) skewX(-22deg);
+    opacity: 0.72;
+  }
+  75% {
+    transform: translateX(271%) skewX(-22deg);
+    opacity: 0.72;
+  }
+  82%, 100% {
+    transform: translateX(380%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+/* Мягкое ювелирное сияние звездочки у DECOR: бесшовный цикл без скачков, плавный вдох и долгое затухание */
+@keyframes logoStarSparkle {
+  0%, 56% {
+    transform: scale(0.64) rotate(0deg);
+    opacity: 0.12;
+    animation-timing-function: cubic-bezier(0.42, 0, 0.2, 1);
+  }
+  73% {
+    transform: scale(1.06) rotate(8deg);
+    opacity: 0.92;
+    animation-timing-function: cubic-bezier(0.33, 0, 0.2, 1);
+  }
+  96%, 100% {
+    transform: scale(0.64) rotate(0deg);
+    opacity: 0.12;
+  }
+}
+
+.animate-logo-shimmer {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: logoShimmerSweep 8.5s linear -4.2s infinite;
+}
+
+.animate-logo-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: logoStarSparkle 8.5s linear -4.2s infinite;
+}
+
+/* Нова Пошта: плавна анімація кластерів та модалки карти */
+.custom-np-cluster {
+  background: transparent !important;
+  border: none !important;
+}
+.custom-np-cluster div {
+  cursor: pointer;
+  will-change: transform, box-shadow;
+}
+.custom-np-pin {
+  background: transparent !important;
+  border: none !important;
+}
+.leaflet-popup-content-wrapper {
+  border-radius: 1rem !important;
+  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.08) !important;
+  padding: 4px !important;
+}
+.leaflet-popup-content {
+  margin: 12px 14px !important;
+  line-height: 1.4 !important;
+}
+.leaflet-cluster-anim .leaflet-marker-icon,
+.leaflet-cluster-anim .leaflet-marker-shadow {
+  transition: transform 0.3s cubic-bezier(0.2, 1, 0.3, 1), opacity 0.25s ease-in !important;
+}
+
+/* М'яка, спокійна стилізація плиток карти OpenStreetMap під бутік-стиль */
+.leaflet-tile-pane {
+  filter: saturate(0.8) contrast(1.02) brightness(1.01);
+}
+.dark .leaflet-tile-pane {
+  filter: brightness(0.68) invert(1) contrast(2.4) hue-rotate(200deg) saturate(0.3) brightness(0.8);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto !important;
@@ -300,7 +435,9 @@ html.lenis, html.lenis body {
     animation: none !important;
     display: none !important;
   }
-  .animate-banner-shimmer {
+  .animate-banner-shimmer,
+  .animate-logo-shimmer,
+  .animate-logo-sparkle {
     animation: none !important;
   }
 }
