@@ -5,138 +5,275 @@ import Image from "next/image"
 import Link from "next/link"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 
-const BANNER_ASPECT_RATIO = "2400 / 656"
+interface HeroBannerSlide {
+  id: string
+  href: string
+  linkLabel: string
+  desktop: {
+    src: string
+    alt: string
+  }
+  mobile: {
+    src: string
+    alt: string
+  }
+}
 
-const bannerSlides = [
+const lightBannerSlides: readonly HeroBannerSlide[] = [
   {
-    id: "two-photos",
-    src: "/images/hero/two-photos.png",
-    alt: "Банер Jingle Decor із ялинкою та подарунковою коробкою",
-    href: "/#catalog",
-    linkLabel: "Переглянути святковий каталог",
-  },
-  {
-    id: "wreath",
-    src: "/images/hero/wreath.png",
-    alt: "Банер Jingle Decor із різдвяним вінком",
+    id: "light-wreaths",
     href: "/catalog/rizdvyani-vinky",
-    linkLabel: "Переглянути різдвяні вінки",
+    linkLabel: "Різдвяні вінки, що створюють настрій — переглянути вінки",
+    desktop: {
+      src: "/images/hero/H02-Rizdviani-vinky-Cream-1440x540.png",
+      alt: "Різдвяні вінки, що створюють настрій — пишна лита хвоя та оксамитовий декор",
+    },
+    mobile: {
+      src: "/images/hero/M01-Vinky-Cream-430x680.png",
+      alt: "Різдвяні вінки, що створюють настрій — лита хвоя й оксамитовий декор",
+    },
   },
   {
-    id: "sale",
-    src: "/images/hero/sale.png",
-    alt: "Банер новорічного розпродажу Jingle Decor зі знижками до 30%",
+    id: "light-holiday-greeting",
     href: "/#catalog",
-    linkLabel: "Переглянути каталог зі знижками",
+    linkLabel: "З прийдешніми святами та теплим Новим роком — до святкової колекції",
+    desktop: {
+      src: "/images/hero/H05-Sviata-2027-Cream-1440x540.png",
+      alt: "З прийдешніми святами та теплим Новим роком — святкова колекція Jingle Decor",
+    },
+    mobile: {
+      src: "/images/hero/M06-Sviata-2027-Cream-430x680.png",
+      alt: "З прийдешніми святами та теплим Новим роком — святкова колекція Jingle Decor",
+    },
   },
-] as const
+  {
+    id: "light-quality-decor",
+    href: "/#catalog",
+    linkLabel: "Святковий декор та набори оксамитових кульок — перейти до каталогу",
+    desktop: {
+      src: "/images/hero/H07-Yakisnyi-dekor-Cream-1440x540.png",
+      alt: "Святковий декор, який тішить роками — 100% лита хвоя без запаху та обсипання",
+    },
+    mobile: {
+      src: "/images/hero/M02-Oksamytovi-kulky-Cream-430x680.png",
+      alt: "Набори оксамитових ялинкових кульок у подарунковій коробці",
+    },
+  },
+]
 
-export function HeroBanner() {
+const darkBannerSlides: readonly HeroBannerSlide[] = [
+  {
+    id: "dark-molded-trees",
+    href: "/#catalog",
+    linkLabel: "Литі ялинки для казкового затишку — обрати ялинку",
+    desktop: {
+      src: "/images/hero/H01-Lyti-yalynky-Emerald-1440x540.png",
+      alt: "Литі ялинки для казкового затишку — 100% лита хвоя від українського виробника",
+    },
+    mobile: {
+      src: "/images/hero/M03-Lyti-yalynky-Emerald-430x680.png",
+      alt: "Литі ялинки для казкового затишку — 100% лита хвоя від виробника",
+    },
+  },
+  {
+    id: "dark-led-garlands",
+    href: "/catalog/khvoyni-hirlyandy",
+    linkLabel: "Світлодіодні гірлянди для теплої атмосфери — обрати гірлянду",
+    desktop: {
+      src: "/images/hero/H03-Hirliandy-Emerald-1440x540.png",
+      alt: "Світлодіодні гірлянди для теплої атмосфери — роса, штори та вогники",
+    },
+    mobile: {
+      src: "/images/hero/M04-Hirliandy-Emerald-430x680.png",
+      alt: "Світлодіодні гірлянди для теплої атмосфери — роса, штори та вогники",
+    },
+  },
+  {
+    id: "dark-holiday-greeting",
+    href: "/#catalog",
+    linkLabel: "З прийдешніми святами та теплим Новим роком — до святкової колекції",
+    desktop: {
+      src: "/images/hero/H04-Sviata-2027-Emerald-1440x540.png",
+      alt: "З прийдешніми святами та теплим Новим роком — святкова колекція Jingle Decor",
+    },
+    mobile: {
+      src: "/images/hero/M05-Sviata-2027-Emerald-430x680.png",
+      alt: "З прийдешніми святами та теплим Новим роком — святкова колекція Jingle Decor",
+    },
+  },
+  {
+    id: "dark-complete-set",
+    href: "/#catalog",
+    linkLabel: "Святковий комплект та оксамитові кульки — зібрати комплект",
+    desktop: {
+      src: "/images/hero/H06-Sviatkovyi-komplekt-Emerald-1440x540.png",
+      alt: "Зберіть ідеальну ялинку під ключ — лита ялинка, гірлянда-роса та оксамитові кульки",
+    },
+    mobile: {
+      src: "/images/hero/V01-Oksamytovi-kulky-Emerald-600x920.png",
+      alt: "Набори оксамитових ялинкових кульок — преміальний матовий текстиль",
+    },
+  },
+]
+
+interface ThemeBannerCarouselProps {
+  slides: readonly HeroBannerSlide[]
+  variant: "light" | "dark"
+}
+
+function ThemeBannerCarousel({ slides, variant }: ThemeBannerCarouselProps) {
   const [currentSlide, setCurrentSlide] = useState(0)
   const [isPaused, setIsPaused] = useState(false)
+  const isLight = variant === "light"
 
   useEffect(() => {
     if (isPaused) return
 
     const timer = setInterval(() => {
-      setCurrentSlide((previous) => (previous + 1) % bannerSlides.length)
+      setCurrentSlide((previous) => (previous + 1) % slides.length)
     }, 6000)
 
     return () => clearInterval(timer)
-  }, [isPaused])
+  }, [isPaused, slides.length])
 
   const handlePrev = () => {
     setCurrentSlide((previous) =>
-      previous === 0 ? bannerSlides.length - 1 : previous - 1
+      previous === 0 ? slides.length - 1 : previous - 1
     )
   }
 
   const handleNext = () => {
-    setCurrentSlide((previous) => (previous + 1) % bannerSlides.length)
+    setCurrentSlide((previous) => (previous + 1) % slides.length)
   }
 
   return (
-    <section
+    <div
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      className="group/slider relative z-40 isolate overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-[#091511] shadow-luxury sm:rounded-3xl"
-      aria-label="Головний банер"
+      className={
+        isLight
+          ? "relative w-full overflow-hidden bg-[#F6F1E7] aspect-[430/680] sm:aspect-[1440/540] dark:hidden"
+          : "relative hidden w-full overflow-hidden bg-[#0B1511] aspect-[430/680] sm:aspect-[1440/540] dark:block"
+      }
     >
-      <div
-        className="relative w-full overflow-hidden bg-[#091511]"
-        style={{ aspectRatio: BANNER_ASPECT_RATIO }}
-      >
-        {bannerSlides.map((slide, index) => {
-          const isActive = index === currentSlide
+      {slides.map((slide, index) => {
+        const isActive = index === currentSlide
 
-          return (
-            <div
-              key={slide.id}
-              inert={!isActive}
-              aria-hidden={!isActive}
-              className={`absolute inset-0 transition-opacity duration-500 ${
-                isActive ? "z-10 opacity-100" : "pointer-events-none z-0 opacity-0"
-              }`}
-            >
-              <Image
-                src={slide.src}
-                alt={slide.alt}
-                fill
-                loading={isActive ? "eager" : "lazy"}
-                fetchPriority={isActive && index === 0 ? "high" : "auto"}
-                sizes="(min-width: 80rem) 80rem, 100vw"
-                className="object-cover object-center"
-              />
-              <Link
-                href={slide.href}
-                aria-label={slide.linkLabel}
-                className="absolute inset-0 z-10 cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F3D078]"
-              />
-            </div>
-          )
-        })}
-
-        <div className="pointer-events-none absolute inset-0 z-20">
-          <button
-            type="button"
-            onClick={handlePrev}
-            aria-label="Попередній слайд"
-            className="pointer-events-auto absolute left-2 top-1/2 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-[#091511]/60 text-white shadow-lg backdrop-blur-sm transition-colors hover:bg-[#091511]/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:left-4 sm:size-10"
-          >
-            <ChevronLeft className="size-4 sm:size-5" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={handleNext}
-            aria-label="Наступний слайд"
-            className="pointer-events-auto absolute right-2 top-1/2 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-[#091511]/60 text-white shadow-lg backdrop-blur-sm transition-colors hover:bg-[#091511]/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:right-4 sm:size-10"
-          >
-            <ChevronRight className="size-4 sm:size-5" aria-hidden="true" />
-          </button>
-
+        return (
           <div
-            className="pointer-events-auto absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/15 bg-[#091511]/60 px-2.5 py-1.5 shadow-lg backdrop-blur-sm"
-            role="tablist"
-            aria-label="Слайди банера"
+            key={slide.id}
+            inert={!isActive}
+            aria-hidden={!isActive}
+            className={`absolute inset-0 transition-opacity duration-500 ease-out ${
+              isActive ? "z-10 opacity-100" : "pointer-events-none z-0 opacity-0"
+            }`}
           >
-            {bannerSlides.map((slide, index) => (
-              <button
-                key={slide.id}
-                type="button"
-                role="tab"
-                aria-selected={index === currentSlide}
-                aria-label={`Перейти до слайду ${index + 1}`}
-                onClick={() => setCurrentSlide(index)}
-                className={`relative h-1.5 rounded-full transition-all duration-300 cursor-pointer after:absolute after:-inset-2 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:h-2 ${
-                  index === currentSlide
-                    ? "w-5 bg-[#F3D078] sm:w-6"
-                    : "w-1.5 bg-white/60 hover:bg-white sm:w-2"
-                }`}
-              />
-            ))}
+            {/* Мобільна версія */}
+            <Image
+              src={slide.mobile.src}
+              alt={slide.mobile.alt}
+              fill
+              loading={isActive ? "eager" : "lazy"}
+              fetchPriority={isActive && index === 0 ? "high" : "auto"}
+              sizes="(max-width: 639px) 100vw, 1px"
+              className="object-fill sm:hidden"
+            />
+            {/* Десктопна версія */}
+            <Image
+              src={slide.desktop.src}
+              alt={slide.desktop.alt}
+              fill
+              loading={isActive ? "eager" : "lazy"}
+              fetchPriority={isActive && index === 0 ? "high" : "auto"}
+              sizes="(min-width: 80rem) 80rem, (min-width: 640px) 100vw, 1px"
+              className="hidden object-fill sm:block"
+            />
+            <Link
+              href={slide.href}
+              aria-label={slide.linkLabel}
+              className={`absolute inset-0 z-10 cursor-pointer focus-visible:ring-2 focus-visible:ring-inset ${
+                isLight
+                  ? "focus-visible:ring-[#8C5E14]"
+                  : "focus-visible:ring-[#F3D078]"
+              }`}
+            />
           </div>
+        )
+      })}
+
+      {/* Кнопки керування та індикатори слайдів */}
+      <div className="pointer-events-none absolute inset-0 z-20">
+        <button
+          type="button"
+          onClick={handlePrev}
+          aria-label="Попередній слайд"
+          className={`pointer-events-auto absolute left-1.5 top-1/2 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border shadow-md backdrop-blur-sm transition-all active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 sm:left-2.5 sm:size-9 ${
+            isLight
+              ? "border-[#181512]/15 bg-white/75 text-[#181512] hover:bg-white focus-visible:outline-[#181512]"
+              : "border-white/20 bg-[#091511]/65 text-white hover:bg-[#091511]/90 focus-visible:outline-white"
+          }`}
+        >
+          <ChevronLeft className="size-4" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={handleNext}
+          aria-label="Наступний слайд"
+          className={`pointer-events-auto absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border shadow-md backdrop-blur-sm transition-all active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 sm:right-2.5 sm:size-9 ${
+            isLight
+              ? "border-[#181512]/15 bg-white/75 text-[#181512] hover:bg-white focus-visible:outline-[#181512]"
+              : "border-white/20 bg-[#091511]/65 text-white hover:bg-[#091511]/90 focus-visible:outline-white"
+          }`}
+        >
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </button>
+
+        <div
+          className={`pointer-events-auto absolute bottom-2.5 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border px-2.5 py-1.5 shadow-md backdrop-blur-sm ${
+            isLight
+              ? "border-[#181512]/12 bg-white/80"
+              : "border-white/15 bg-[#091511]/65"
+          }`}
+          role="tablist"
+          aria-label="Слайди банера"
+        >
+          {slides.map((slide, index) => (
+            <button
+              key={slide.id}
+              type="button"
+              role="tab"
+              aria-selected={index === currentSlide}
+              aria-label={`Перейти до слайду ${index + 1}`}
+              onClick={() => setCurrentSlide(index)}
+              className={`relative h-1.5 rounded-full transition-all duration-300 cursor-pointer after:absolute after:-inset-2 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-4 sm:h-2 ${
+                isLight
+                  ? "focus-visible:outline-[#181512]"
+                  : "focus-visible:outline-white"
+              } ${
+                index === currentSlide
+                  ? isLight
+                    ? "w-5 bg-[#8C5E14] sm:w-6"
+                    : "w-5 bg-[#F3D078] sm:w-6"
+                  : isLight
+                    ? "w-1.5 bg-[#181512]/35 hover:bg-[#181512]/70 sm:w-2"
+                    : "w-1.5 bg-white/55 hover:bg-white sm:w-2"
+              }`}
+            />
+          ))}
         </div>
       </div>
+    </div>
+  )
+}
+
+export function HeroBanner() {
+  return (
+    <section
+      className="group/slider relative z-40 isolate mx-auto max-w-md overflow-hidden rounded-3xl border border-[#D4AF37]/30 bg-[#F6F1E7] shadow-luxury transition-colors duration-300 sm:max-w-none dark:border-[#D4AF37]/25 dark:bg-[#0B1511]"
+      aria-label="Головний банер"
+    >
+      <ThemeBannerCarousel slides={lightBannerSlides} variant="light" />
+      <ThemeBannerCarousel slides={darkBannerSlides} variant="dark" />
     </section>
   )
 }
