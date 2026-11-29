@@ -3,9 +3,9 @@ export const shopConfig = {
   brand: process.env.NEXT_PUBLIC_SHOP_BRAND?.trim() || "Jingle Decor",
   description: "Штучні литі ялинки, різдвяні вінки та хвойні гірлянди",
   contact: {
-    phone: process.env.NEXT_PUBLIC_SHOP_PHONE?.trim() || "",
+    phone: process.env.NEXT_PUBLIC_SHOP_PHONE?.trim() || "+380965844009",
     email: process.env.NEXT_PUBLIC_SHOP_EMAIL?.trim() || "",
-    telegram: process.env.NEXT_PUBLIC_SHOP_TELEGRAM ?? "",
+    telegram: process.env.NEXT_PUBLIC_SHOP_TELEGRAM?.trim() || "https://t.me/trygdf",
     hours:
       process.env.NEXT_PUBLIC_SHOP_HOURS ?? "Пн–Пт: 09:00–19:00; Сб–Нд: 10:00–18:00",
     fallback: "Контактні дані уточнюйте на сторінці контактів",

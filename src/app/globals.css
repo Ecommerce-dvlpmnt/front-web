@@ -426,6 +426,52 @@ html.lenis, html.lenis body {
   filter: brightness(0.68) invert(1) contrast(2.4) hue-rotate(200deg) saturate(0.3) brightness(0.8);
 }
 
+/* Яркая и четкая пульсация для плавающей кнопки связи */
+@keyframes contactPulseWave {
+  0% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  60% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+}
+
+@keyframes contactButtonHeartbeat {
+  0%, 100% {
+    transform: scale(1);
+  }
+  14% {
+    transform: scale(1.08);
+  }
+  28% {
+    transform: scale(0.98);
+  }
+  42% {
+    transform: scale(1.05);
+  }
+  70% {
+    transform: scale(1);
+  }
+}
+
+.animate-contact-wave-1 {
+  animation: contactPulseWave 2.2s cubic-bezier(0.15, 0, 0.2, 1) infinite;
+}
+
+.animate-contact-wave-2 {
+  animation: contactPulseWave 2.2s cubic-bezier(0.15, 0, 0.2, 1) infinite 1.1s;
+}
+
+.animate-contact-heartbeat {
+  animation: contactButtonHeartbeat 3.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto !important;

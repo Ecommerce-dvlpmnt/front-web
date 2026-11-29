@@ -2,35 +2,32 @@
 
 import { useEffect, useRef, useState } from "react"
 import { usePathname } from "next/navigation"
-import { CheckCircle2, Clock, MessageCircle, Phone, PhoneCall, X } from "lucide-react"
+import { Phone, PhoneCall, X } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { shopConfig } from "@/lib/config/shop"
 import { cn } from "@/lib/utils"
 
-/**
- * Точка інтеграції для Максима (бекенд / Telegram-сповіщення):
- * 1. Для прямого дзвінка достатньо прописати `NEXT_PUBLIC_SHOP_PHONE=+380...` у `.env.local` / Vercel.
- * 2. Для форми «Передзвоніть мені» можна підключити виклик API всередині `submitCallbackRequest`.
- */
-async function submitCallbackRequest(phone: string): Promise<void> {
-  // TODO (Maxim): підключити POST-запит на бекенд або сповіщення в Telegram-бот, наприклад:
-  // await fetch("/api/callback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone }) })
-  void phone
+function TelegramPaperPlaneIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .37z" />
+    </svg>
+  )
 }
 
 export function FloatingContactWidget() {
   const pathname = usePathname()
   const [isOpen, setIsOpen] = useState(false)
-  const [phoneInput, setPhoneInput] = useState("")
-  const [errorText, setErrorText] = useState<string | null>(null)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [isSubmitted, setIsSubmitted] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
 
-  const configuredPhone = shopConfig.contact.phone
-  const cleanTelHref = configuredPhone ? `tel:${configuredPhone.replace(/[^+\d]/g, "")}` : ""
+  const phone = shopConfig.contact.phone || "+380965844009"
+  const cleanTelHref = `tel:${phone.replace(/[^+\d]/g, "")}`
+  const telegramHref = shopConfig.contact.telegram || "https://t.me/trygdf"
 
   useEffect(() => {
     if (!isOpen) return
@@ -59,183 +56,125 @@ export function FloatingContactWidget() {
     return null
   }
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const digits = phoneInput.replace(/\D/g, "")
-
-    if (digits.length < 9) {
-      setErrorText("Введіть коректний номер телефону")
-      return
-    }
-
-    setErrorText(null)
-    setIsSubmitting(true)
-
-    try {
-      await submitCallbackRequest(phoneInput.trim())
-      setIsSubmitted(true)
-      setPhoneInput("")
-    } catch {
-      setErrorText("Не вдалося надіслати заявку. Спробуйте пізніше.")
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
   return (
     <div
       ref={containerRef}
-      className="fixed right-4 bottom-4 z-40 flex flex-col items-end sm:right-6 sm:bottom-6"
+      className="fixed right-4 bottom-5 z-40 flex flex-col items-end sm:right-6 sm:bottom-6"
     >
-      {/* Спливаюча плашка зворотного зв’язку */}
+      {/* Меню швидкого зв'язку в 1 тап (без форм і полів вводу) */}
       <div
         id="floating-contact-popover"
         role="dialog"
-        aria-label="Зв’язок з менеджером"
+        aria-label="Швидкий зв'язок з магазином"
         aria-hidden={!isOpen}
         className={cn(
-          "mb-3 w-[calc(100vw-2rem)] max-w-[20.5rem] origin-bottom-right rounded-3xl border border-[#D4AF37]/35 bg-card/98 p-5 text-card-foreground shadow-2xl backdrop-blur-md transition-all duration-250 ease-out dark:bg-[#0F1B15]/98",
+          "mb-3.5 w-72 origin-bottom-right rounded-3xl border border-[#D4AF37]/50 bg-card/98 p-4 text-card-foreground shadow-2xl backdrop-blur-md transition-all duration-200 ease-out dark:bg-[#0F1B15]/98",
           isOpen
             ? "pointer-events-auto translate-y-0 scale-100 opacity-100"
             : "pointer-events-none translate-y-2 scale-95 opacity-0"
         )}
       >
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-border/70">
           <div>
-            <p className="text-[10.5px] font-bold tracking-[0.18em] text-[#8C5E14] dark:text-[#F3D078] uppercase">
-              Швидкий зв’язок
+            <p className="text-[10px] font-bold tracking-[0.16em] text-[#8C5E14] dark:text-[#F3D078] uppercase">
+              Швидкий зв&apos;язок
             </p>
-            <h2 className="mt-1 font-heading text-base font-semibold tracking-tight text-foreground">
+            <p className="text-sm font-semibold text-foreground">
               Потрібна консультація?
-            </h2>
+            </p>
           </div>
-
           <button
             type="button"
             onClick={() => setIsOpen(false)}
-            aria-label="Закрити вікно зв’язку"
-            className="flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-[#D4AF37]/60"
+            aria-label="Закрити меню"
+            className="flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
         </div>
 
-        <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-          Зателефонуйте нам напряму або залиште свій номер — підкажемо висоту ялинки, пишність та доставку.
-        </p>
-
-        {/* Прямий дзвінок (автоматично активується, коли Максим додасть NEXT_PUBLIC_SHOP_PHONE) */}
-        <div className="mt-3.5 space-y-2">
-          {configuredPhone ? (
-            <a
-              href={cleanTelHref}
-              className="flex h-10 w-full items-center justify-center gap-2 rounded-full border border-[#D4AF37]/45 bg-[#FBF6EB] px-4 text-xs font-semibold text-[#181512] outline-none transition-colors hover:bg-[#F4EAD4] focus-visible:ring-2 focus-visible:ring-[#D4AF37]/60 dark:bg-[#162820] dark:text-[#F3D078] dark:hover:bg-[#1C3328]"
-            >
-              <PhoneCall className="size-3.5 shrink-0 text-[#8C5E14] dark:text-[#F3D078]" aria-hidden="true" />
-              <span>{configuredPhone}</span>
-            </a>
-          ) : (
-            <div className="flex items-center gap-2.5 rounded-2xl border border-[#D4AF37]/25 bg-muted/45 px-3.5 py-2.5 text-xs text-muted-foreground dark:bg-[#13221B]/70">
-              <PhoneCall className="size-3.5 shrink-0 text-[#8C5E14] dark:text-[#F3D078]" aria-hidden="true" />
-              <span>Пряма лінія скоро буде підключена — залиште номер нижче</span>
-            </div>
-          )}
-
-          {shopConfig.contact.telegram && (
-            <a
-              href={shopConfig.contact.telegram}
-              target="_blank"
-              rel="noreferrer"
-              className="flex h-9 w-full items-center justify-center gap-2 rounded-full border border-border/80 bg-background/70 px-4 text-xs font-medium text-foreground outline-none transition-colors hover:border-[#D4AF37]/45 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-[#D4AF37]/60"
-            >
-              <MessageCircle className="size-3.5 shrink-0 text-[#8C5E14] dark:text-[#F3D078]" aria-hidden="true" />
-              <span>Написати в Telegram</span>
-            </a>
-          )}
-        </div>
-
-        <div className="my-3.5 border-t border-border/60" />
-
-        {isSubmitted ? (
-          <div
-            role="status"
-            className="rounded-2xl border border-[#D4AF37]/35 bg-[#173628]/8 p-3.5 text-xs dark:bg-[#173628]/45"
+        <div className="mt-3 flex flex-col gap-2.5">
+          {/* Прямий дзвінок в 1 клік */}
+          <a
+            href={cleanTelHref}
+            className="group/btn flex items-center gap-3 rounded-2xl border border-[#D4AF37]/50 bg-gradient-to-r from-[#D4AF37]/15 to-[#F3D078]/10 p-3 text-left transition-all duration-200 hover:border-[#D4AF37] hover:bg-[#D4AF37]/25 active:scale-[0.98] dark:from-[#D4AF37]/25 dark:to-[#F3D078]/15"
           >
-            <div className="flex items-center gap-2 font-semibold text-foreground">
-              <CheckCircle2 className="size-4 shrink-0 text-[#2E6B4E] dark:text-[#F3D078]" aria-hidden="true" />
-              <span>Дякуємо! Заявку прийнято</span>
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#D4AF37] via-[#F3D078] to-[#C99B2C] text-[#14110C] shadow-md transition-transform duration-200 group-hover/btn:scale-105">
+              <PhoneCall className="size-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <span className="block text-[11px] font-medium text-muted-foreground">
+                Зателефонувати нам
+              </span>
+              <span className="block truncate text-[13px] font-bold tracking-tight text-foreground group-hover/btn:text-[#8C5E14] dark:group-hover/btn:text-[#F3D078]">
+                {phone}
+              </span>
             </div>
-            <p className="mt-1 leading-relaxed text-muted-foreground">
-              Менеджер зв’яжеться з вами у робочий час магазину.
-            </p>
-            <button
-              type="button"
-              onClick={() => setIsSubmitted(false)}
-              className="mt-2 text-[11px] font-semibold text-[#8C5E14] underline underline-offset-4 outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-[#D4AF37]/60 dark:text-[#F3D078]"
-            >
-              Вказати інший номер
-            </button>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-2.5" noValidate>
-            <label htmlFor="floating-callback-phone" className="block text-xs font-medium text-foreground">
-              Залиште номер для дзвінка
-            </label>
-            <Input
-              id="floating-callback-phone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              value={phoneInput}
-              onChange={(event) => {
-                setPhoneInput(event.target.value)
-                if (errorText) setErrorText(null)
-              }}
-              placeholder="+380 (XX) XXX-XX-XX"
-              className="h-10 rounded-full border-border/90 bg-background px-4 text-sm focus-visible:border-[#D4AF37]/70"
-            />
-            {errorText && (
-              <p role="alert" className="px-1 text-[11px] font-medium text-destructive">
-                {errorText}
-              </p>
-            )}
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="h-10 w-full rounded-full bg-[#181512] text-xs font-semibold text-[#FBF7EE] hover:bg-[#2A241E] dark:bg-gradient-to-r dark:from-[#E5C158] dark:via-[#F3D078] dark:to-[#D4AF37] dark:text-[#14110C] dark:hover:brightness-105"
-            >
-              {isSubmitting ? "Надсилаємо..." : "Чекаю на дзвінок"}
-            </Button>
-          </form>
-        )}
+          </a>
 
-        <div className="mt-3.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-          <Clock className="size-3 shrink-0 text-[#8C5E14] dark:text-[#F3D078]" aria-hidden="true" />
-          <span className="truncate">{shopConfig.contact.hours}</span>
+          {/* Написати в Telegram з точною іконкою літачка */}
+          {telegramHref && (
+            <a
+              href={telegramHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group/tg flex items-center gap-3 rounded-2xl border border-[#229ED9]/40 bg-[#229ED9]/10 p-3 text-left transition-all duration-200 hover:border-[#229ED9] hover:bg-[#229ED9]/20 active:scale-[0.98]"
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#229ED9] text-white shadow-md transition-transform duration-200 group-hover/tg:scale-105">
+                <TelegramPaperPlaneIcon className="size-6 text-white" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <span className="block text-[11px] font-medium text-muted-foreground">
+                  Написати в Telegram
+                </span>
+                <span className="block truncate text-[13px] font-semibold text-foreground group-hover/tg:text-[#229ED9]">
+                  @trygdf
+                </span>
+              </div>
+            </a>
+          )}
         </div>
+
+        <p className="mt-3 text-center text-[10.5px] text-muted-foreground">
+          {shopConfig.contact.hours}
+        </p>
       </div>
 
-      {/* Кругла кнопка виклику плашки справа знизу */}
-      <button
-        type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
-        aria-expanded={isOpen}
-        aria-controls="floating-contact-popover"
-        aria-label={isOpen ? "Закрити вікно дзвінка" : "Зворотний дзвінок або консультація"}
-        className="group relative flex size-12 items-center justify-center rounded-full bg-[#181512] text-[#F3D078] shadow-xl ring-1 ring-[#D4AF37]/50 outline-none transition-all duration-200 hover:scale-105 hover:bg-[#262019] focus-visible:ring-2 focus-visible:ring-[#D4AF37] sm:size-13 dark:bg-gradient-to-br dark:from-[#E5C158] dark:via-[#F3D078] dark:to-[#C99B2C] dark:text-[#14110C]"
-      >
+      {/* Обертка плавающей кнопки с живой пульсацией */}
+      <div className="relative flex items-center justify-center">
+        {/* Мощные расходящиеся золотые волны (видны четко в светлой и темной теме) */}
         {!isOpen && (
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -inset-1 rounded-full border border-[#D4AF37]/35 opacity-75 transition-transform duration-300 group-hover:scale-110"
-          />
+          <>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute size-14 rounded-full bg-[#D4AF37]/50 animate-contact-wave-1 ring-2 ring-[#D4AF37]"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute size-14 rounded-full bg-[#F3D078]/40 animate-contact-wave-2 ring-1 ring-[#F3D078]"
+            />
+          </>
         )}
-        {isOpen ? (
-          <X className="size-5 transition-transform duration-200" aria-hidden="true" />
-        ) : (
-          <Phone className="size-5 transition-transform duration-200 group-hover:-rotate-12" aria-hidden="true" />
-        )}
-      </button>
+
+        {/* Сама кнопка вызова */}
+        <button
+          type="button"
+          onClick={() => setIsOpen((prev) => !prev)}
+          aria-expanded={isOpen}
+          aria-controls="floating-contact-popover"
+          aria-label={isOpen ? "Закрити вікно зв'язку" : "Зателефонувати або написати менеджеру"}
+          className={cn(
+            "relative z-10 flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-[#E5C158] via-[#F3D078] to-[#C99B2C] text-[#14110C] shadow-[0_8px_25px_-2px_rgba(212,175,55,0.7)] outline-none transition-transform duration-200 hover:scale-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-[#D4AF37]",
+            !isOpen && "animate-contact-heartbeat"
+          )}
+        >
+          {isOpen ? (
+            <X className="size-6 transition-transform duration-200" aria-hidden="true" />
+          ) : (
+            <Phone className="size-6 transition-transform duration-200 group-hover:-rotate-12" aria-hidden="true" />
+          )}
+        </button>
+      </div>
     </div>
   )
 }

@@ -24,14 +24,14 @@ interface ProductCardProps {
 
 const badgeLabels = {
   sale: "Знижка",
-  hit: "Хіт сезону",
+  hit: "Хіт",
   new: "Новинка",
 }
 
 const badgeVariants: Record<keyof typeof badgeLabels, string> = {
-  sale: "bg-[#8B2228] text-white border-0 shadow-xs text-[10px] font-semibold tracking-wider uppercase px-2.5 py-0.5",
-  hit: "bg-[#181512] text-[#FAF8F5] dark:bg-[#D4AF37] dark:text-[#0B0F0E] border-0 shadow-xs text-[10px] font-semibold tracking-wider uppercase px-2.5 py-0.5",
-  new: "bg-[#1B3527] text-white border-0 shadow-xs text-[10px] font-semibold tracking-wider uppercase px-2.5 py-0.5",
+  sale: "bg-[#8B2228] text-white border-0 shadow-xs text-[9px] sm:text-[10px] font-semibold tracking-wider uppercase px-2 py-0.5",
+  hit: "bg-[#181512] text-[#FAF8F5] dark:bg-[#D4AF37] dark:text-[#0B0F0E] border-0 shadow-xs text-[9px] sm:text-[10px] font-semibold tracking-wider uppercase px-2 py-0.5",
+  new: "bg-[#1B3527] text-white border-0 shadow-xs text-[9px] sm:text-[10px] font-semibold tracking-wider uppercase px-2 py-0.5",
 }
 
 export function ProductCard({
@@ -102,7 +102,7 @@ export function ProductCard({
     >
       <Link
         href={`/product/${encodeURIComponent(product.slug)}`}
-        className="group relative aspect-[2/3] overflow-hidden bg-muted/40"
+        className="group relative aspect-[3/4] sm:aspect-[2/3] overflow-hidden bg-muted/40"
         aria-label={`Переглянути товар: ${product.name}`}
       >
         {!isImageLoaded && (
@@ -132,8 +132,8 @@ export function ProductCard({
           aria-hidden="true"
         />
 
-        <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
-          {isHit && <Badge className={badgeVariants.hit}>Хіт продажу</Badge>}
+        <div className="absolute left-2.5 top-2.5 sm:left-3 sm:top-3 flex flex-col items-start gap-1">
+          {isHit && <Badge className={badgeVariants.hit}>Хіт</Badge>}
           {formattedOldPrice && <Badge className={badgeVariants.sale}>{discountPercent > 0 ? `−${discountPercent}%` : "Знижка"}</Badge>}
           {product.badge && product.badge !== "sale" && !(isHit && product.badge === "hit") && (
             <Badge className={badgeVariants[product.badge]}>{badgeLabels[product.badge]}</Badge>
@@ -141,11 +141,8 @@ export function ProductCard({
         </div>
       </Link>
 
-      <div className="flex flex-1 flex-col p-3 sm:p-4 lg:p-5">
-        {/* min-h-[2.75em] = ровно 2 строки (2 × leading-snug 1.375em).
-            Раньше min-h-12 был выше двух строк, и из-под line-clamp
-            выглядывал верх третьей строки. */}
-        <h3 className="min-h-[2.75em] line-clamp-2 break-words font-medium text-[13.5px] sm:text-[15px] leading-snug text-foreground transition-colors group-hover/card:text-[#8C5E14] dark:group-hover/card:text-[#F3D078]">
+      <div className="flex flex-1 flex-col p-2.5 sm:p-4 lg:p-5">
+        <h3 className="min-h-[2.6em] line-clamp-2 break-words font-medium text-[13px] sm:text-[14.5px] leading-snug text-foreground transition-colors group-hover/card:text-[#8C5E14] dark:group-hover/card:text-[#F3D078]">
           <Link
             href={`/product/${encodeURIComponent(product.slug)}`}
             className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
@@ -154,11 +151,10 @@ export function ProductCard({
           </Link>
         </h3>
 
-        {product.sku && <p className="mt-1 text-[11px] sm:text-xs text-muted-foreground">Артикул: {product.sku}</p>}
-
+        {/* Выбор высоты: компактный скролл-ряд, не раздувает карточку в высоту */}
         {heightOptions.length > 1 && (
-          <div className="mt-2 sm:mt-2.5">
-            <div className="flex flex-wrap gap-1" role="group" aria-label="Вибір висоти">
+          <div className="mt-1.5 sm:mt-2">
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5" role="group" aria-label="Вибір висоти">
               {heightOptions.map((variant) => (
                 <button
                   key={variant.id}
@@ -166,7 +162,7 @@ export function ProductCard({
                   aria-pressed={variant.id === product.id}
                   aria-label={`Висота ${variant.height}${variant.stock <= 0 ? ", немає в наявності" : ""}`}
                   onClick={() => { setSelectedVariantId(variant.id); setIsAdded(false) }}
-                  className={`min-h-7 rounded-lg border px-2 sm:px-2.5 py-1 text-[11.5px] sm:text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  className={`min-h-6 shrink-0 rounded-md sm:rounded-lg border px-1.5 sm:px-2 py-0.5 text-[10.5px] sm:text-[11.5px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                     variant.id === product.id
                       ? "border-gold bg-gold/15 font-semibold text-foreground"
                       : "border-border bg-muted/40 text-muted-foreground hover:border-gold/50 hover:text-foreground"
@@ -179,48 +175,48 @@ export function ProductCard({
           </div>
         )}
 
+        {/* Выбор цвета и опций: компактно под высотой */}
         {productOptions.length > 0 && (
-          <ProductOptionControls compact product={product} options={productOptions}
-            onSelect={(option) => { setSelectedVariantId(option.id); setIsAdded(false) }} />
+          <div className="mt-1 sm:mt-1.5">
+            <ProductOptionControls compact product={product} options={productOptions}
+              onSelect={(option) => { setSelectedVariantId(option.id); setIsAdded(false) }} />
+          </div>
         )}
 
-        <div className="mt-auto flex flex-col pt-2.5 sm:pt-3">
-          <div className="flex min-h-7 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <p className="whitespace-nowrap text-[15px] sm:text-base font-semibold tracking-tight text-foreground">
-              {formattedPrice}
-            </p>
-
-            {formattedOldPrice && (
-              <p className="whitespace-nowrap text-xs text-muted-foreground line-through">
-                {formattedOldPrice}
+        <div className="mt-auto flex flex-col pt-2 sm:pt-2.5">
+          {/* Цена + Индикатор наличия в одной строке */}
+          <div className="flex items-center justify-between gap-1">
+            <div className="flex items-baseline gap-1.5 overflow-hidden">
+              <p className="whitespace-nowrap text-[14px] sm:text-base font-bold sm:font-semibold tracking-tight text-foreground">
+                {formattedPrice}
               </p>
-            )}
+              {formattedOldPrice && (
+                <p className="whitespace-nowrap text-[10.5px] sm:text-xs text-muted-foreground line-through">
+                  {formattedOldPrice}
+                </p>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1 text-[10.5px] sm:text-[11px] text-muted-foreground shrink-0">
+              <span
+                className={`size-1.5 shrink-0 rounded-full ${
+                  isOutOfStock
+                    ? "bg-red-400"
+                    : product.stock <= 5
+                      ? "bg-amber-500"
+                      : "bg-emerald-500/90"
+                }`}
+                aria-hidden="true"
+              />
+              <span className="hidden xs:inline sm:inline">
+                {isOutOfStock ? "Немає" : "В наявності"}
+              </span>
+            </div>
           </div>
 
-          <div className="mt-1.5 sm:mt-2 flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground">
-            <span
-              className={`size-1.5 shrink-0 rounded-full ${
-                isOutOfStock
-                  ? "bg-red-400"
-                  : product.stock <= 5
-                    ? "bg-amber-500"
-                    : "bg-emerald-500/80"
-              }`}
-              aria-hidden="true"
-            />
-            <p>
-              {isOutOfStock
-                ? "Немає в наявності"
-                : product.stock <= 5
-                  ? "Закінчується"
-                  : "В наявності"}
-            </p>
-          </div>
-
-          {/* h-auto + whitespace-normal: длинный текст («Максимум у кошику»)
-              переносится внутри кнопки, а не вылезает за её край. */}
+          {/* Основная кнопка добавления в корзину */}
           <Button
-            className={`mt-3 sm:mt-3.5 h-auto min-h-9 sm:min-h-10 w-full whitespace-normal rounded-full border-0 px-3 py-2 text-center text-[11px] sm:text-xs font-semibold leading-tight tracking-wide uppercase transition-all duration-200 ${
+            className={`mt-2 sm:mt-2.5 h-auto min-h-7.5 sm:min-h-8.5 w-full whitespace-normal rounded-full border-0 px-2.5 py-1 text-center text-[10.5px] sm:text-xs font-semibold leading-tight tracking-wide uppercase transition-all duration-200 ${
               isAdded
                 ? "bg-[#1B3527] text-white scale-[1.01]"
                 : cartItem && !isOutOfStock
@@ -235,15 +231,17 @@ export function ProductCard({
               : isMaxQuantityReached
                 ? "Максимум у кошику"
                 : isAdded
-                  ? "Додано до кошика ✓"
+                  ? "Додано ✓"
                   : cartItem
                     ? `У кошику (${cartItem.quantity}) · +1`
                     : "До кошика"}
           </Button>
+
+          {/* Кнопка "Купити зараз" возвращена для ПК и планшетов (скрыта на мобильных) */}
           <Button
             type="button"
             variant="outline"
-            className="mt-1.5 sm:mt-2 h-auto min-h-9 sm:min-h-10 w-full whitespace-normal rounded-full border-border/90 hover:border-[#D4AF37]/55 px-3 py-2 text-center text-[11px] sm:text-xs font-semibold leading-tight uppercase tracking-wide"
+            className="mt-1.5 hidden sm:inline-flex h-auto min-h-8.5 w-full whitespace-normal rounded-full border-border/90 hover:border-[#D4AF37]/55 px-2.5 py-1 text-center text-xs font-semibold leading-tight uppercase tracking-wide"
             disabled={isOutOfStock || isMaxQuantityReached}
             onClick={handleBuyNow}
           >
@@ -258,22 +256,21 @@ export function ProductCard({
 export function ProductCardSkeleton() {
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-card/90 shadow-luxury">
-      <Skeleton className="aspect-[2/3] w-full rounded-none" />
+      <Skeleton className="aspect-[3/4] sm:aspect-[2/3] w-full rounded-none" />
 
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <div className="space-y-2">
+      <div className="flex flex-1 flex-col p-2.5 sm:p-4 lg:p-5">
+        <div className="space-y-1.5">
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-4 w-2/3" />
         </div>
 
-        <div className="mt-auto flex flex-col pt-3">
-          <div className="flex min-h-7 items-center gap-2">
-            <Skeleton className="h-5 w-20" />
-            <Skeleton className="h-4 w-14" />
+        <div className="mt-auto flex flex-col pt-2.5">
+          <div className="flex items-center justify-between">
+            <Skeleton className="h-4 w-16" />
+            <Skeleton className="h-3 w-12" />
           </div>
-          <Skeleton className="mt-2 h-4 w-28" />
-          <Skeleton className="mt-3.5 h-8 w-full rounded-full" />
-          <Skeleton className="mt-2 h-9 w-full rounded-full" />
+          <Skeleton className="mt-2 h-7.5 sm:h-8.5 w-full rounded-full" />
+          <Skeleton className="mt-1.5 hidden sm:block h-8.5 w-full rounded-full" />
         </div>
       </div>
     </article>
