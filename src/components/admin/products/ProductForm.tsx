@@ -13,7 +13,6 @@ import type { ProductGalleryImage } from "@/features/product/product-utils"
 import {
   productSchema,
   slugifyProductName,
-  toProductInput,
   type ProductFormInput,
   type ProductFormValues,
 } from "@/features/admin/products/product-schema"
@@ -170,7 +169,7 @@ export function ProductForm({
         {
           method: product ? "PUT" : "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(toProductInput(values)),
+          body: JSON.stringify(values),
         }
       )
       const payload: unknown = await response.json().catch(() => null)

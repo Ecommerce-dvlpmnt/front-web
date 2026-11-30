@@ -68,7 +68,7 @@ export const productSchema = z.object({
       alt: z.string().trim().max(255, "Alt-текст занадто довгий"),
       sortOrder: z.number().int().min(0),
     })
-  ),
+  ).default([]),
   metaTitle: z.string().trim().max(255, "Meta title занадто довгий"),
   metaDescription: z
     .string()

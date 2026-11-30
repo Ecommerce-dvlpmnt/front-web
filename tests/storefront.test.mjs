@@ -53,6 +53,41 @@ function renderStorefront(load, Component, props) {
   return renderToStaticMarkup(React.createElement(ImageConfigContext.Provider, { value: config }, React.createElement(Component, props)))
 }
 
+test("admin product create and update send an explicit image array to the backend", async () => {
+  const calls = []
+  const load = sourceLoader({
+    overrides: {
+      "next/cache": { revalidatePath() {} },
+      "@/lib/api/admin/products": {
+        createProduct: async (input) => { calls.push({ method: "POST", input }); return { id: "new" } },
+        updateProduct: async (id, input) => { calls.push({ method: "PUT", id, input }); return { id } },
+      },
+    },
+  })
+  const values = {
+    categoryId: "category-1", supplierId: "supplier-1", name: "Ялинка", slug: "yalynka",
+    sku: "TREE-1", description: "", attributes: null, price: 100, dropPrice: 50,
+    stock: 1, isActive: true, mainImageUrl: "", metaTitle: "", metaDescription: "",
+  }
+  const create = await load("@/app/api/admin/products/route").POST(new Request("https://shop.test/api/admin/products", {
+    method: "POST", body: JSON.stringify({ ...values, additionalImages: [] }),
+  }))
+  const update = await load("@/app/api/admin/products/[id]/route").PUT(new Request("https://shop.test/api/admin/products/p-1", {
+    method: "PUT", body: JSON.stringify(values),
+  }), { params: Promise.resolve({ id: "p-1" }) })
+  const updateWithImage = await load("@/app/api/admin/products/[id]/route").PUT(new Request("https://shop.test/api/admin/products/p-1", {
+    method: "PUT", body: JSON.stringify({ ...values, additionalImages: [{ url: "https://shop.test/tree.jpg", alt: "Ялинка", sortOrder: 0 }] }),
+  }), { params: Promise.resolve({ id: "p-1" }) })
+
+  assert.equal(create.status, 201)
+  assert.equal(update.status, 200)
+  assert.equal(updateWithImage.status, 200)
+  assert.deepEqual(calls.map(({ method, input }) => ({ method, images: input.images })), [
+    { method: "POST", images: [] }, { method: "PUT", images: [] },
+    { method: "PUT", images: [{ url: "https://shop.test/tree.jpg", alt: "Ялинка", sortOrder: 0 }] },
+  ])
+})
+
 test("next/image uses direct CDN URLs when optimization is disabled", () => {
   const load = sourceLoader()
   const Image = nativeRequire("next/image").default
