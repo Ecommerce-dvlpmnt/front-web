@@ -108,6 +108,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   function updateQuantity(productId: string, quantity: number) {
     const safeQuantity = Number.isFinite(quantity) ? Math.floor(quantity) : 1
+    const item = items.find((currentItem) => currentItem.product.id === productId)
+    if (item) {
+      const nextQuantity = Math.max(0, Math.min(safeQuantity, item.product.stock))
+      const delta = nextQuantity - item.quantity
+      if (delta > 0) pushAddToCart(item.product, delta)
+      if (delta < 0) pushRemoveFromCart(item.product, -delta)
+    }
 
     setItems((currentItems) =>
       currentItems.flatMap((item) => {

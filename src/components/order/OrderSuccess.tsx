@@ -7,6 +7,7 @@ import { ArrowRight, Check, CreditCard, Landmark, PackageCheck } from "lucide-re
 import { Button } from "@/components/ui/button"
 import { getLastOrder, getOrderByPublicId, type BackendOrder, type LocalOrder } from "@/lib/api/orders"
 import { pushPurchase } from "@/lib/analytics/data-layer"
+import { getPurchaseItems, isEligibleOrder } from "@/lib/analytics/order-purchase"
 import { formatPrice } from "@/lib/formatters/price"
 import { IbanPaymentDetails } from "@/features/checkout/IbanPaymentDetails"
 import { shopConfig } from "@/lib/config/shop"
@@ -31,22 +32,20 @@ export function OrderSuccess() {
   }, [])
 
   useEffect(() => {
-    if (!order || hasReportedPurchase.current) return
-
-    hasReportedPurchase.current = true
-    const analyticsItems = getLastOrder(order.publicId)?.analyticsItems ??
-      ("analyticsItems" in order ? order.analyticsItems : order.items.map(item => ({
-        item_id: item.productId,
-        item_name: item.productName,
-        price: item.unitPrice,
-        quantity: item.quantity,
-      })))
-    pushPurchase(
-      order.publicId,
-      "orderNumber" in order ? order.orderNumber : Number(order.id),
-      analyticsItems,
-      "totalPrice" in order ? order.totalPrice : order.total
-    )
+    if (!order || !("orderNumber" in order) || !isEligibleOrder(order) || hasReportedPurchase.current) return
+    let active = true
+    async function reportOfflinePurchase(backendOrder: BackendOrder) {
+      const localOrder = getLastOrder(backendOrder.publicId)
+      // The API maps both IBAN and Monobank to Online. Only the checkout record
+      // identifies an IBAN order before an invoice exists.
+      if (backendOrder.paymentMethod === "Online" && localOrder?.paymentMethod !== "Online") return
+      const analyticsItems = await getPurchaseItems(backendOrder, localOrder)
+      if (active && pushPurchase(backendOrder.publicId, backendOrder.orderNumber, analyticsItems)) {
+        hasReportedPurchase.current = true
+      }
+    }
+    void reportOfflinePurchase(order)
+    return () => { active = false }
   }, [order])
 
   useEffect(() => {

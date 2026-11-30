@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 import { Phone, PhoneCall, X } from "lucide-react"
 
 import { shopConfig } from "@/lib/config/shop"
+import { pushAnalyticsEvent } from "@/lib/analytics/data-layer"
 import { cn } from "@/lib/utils"
 
 function TelegramPaperPlaneIcon({ className }: { className?: string }) {
@@ -97,6 +98,7 @@ export function FloatingContactWidget() {
           {/* Прямий дзвінок в 1 клік */}
           <a
             href={cleanTelHref}
+            onClick={() => pushAnalyticsEvent("generate_lead", { contact_method: "phone", contact_location: "floating_widget" })}
             className="group/btn flex items-center gap-3 rounded-2xl border border-[#D4AF37]/50 bg-gradient-to-r from-[#D4AF37]/15 to-[#F3D078]/10 p-3 text-left transition-all duration-200 hover:border-[#D4AF37] hover:bg-[#D4AF37]/25 active:scale-[0.98] dark:from-[#D4AF37]/25 dark:to-[#F3D078]/15"
           >
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#D4AF37] via-[#F3D078] to-[#C99B2C] text-[#14110C] shadow-md transition-transform duration-200 group-hover/btn:scale-105">
@@ -116,6 +118,7 @@ export function FloatingContactWidget() {
           {telegramHref && (
             <a
               href={telegramHref}
+              onClick={() => pushAnalyticsEvent("generate_lead", { contact_method: "telegram", contact_location: "floating_widget" })}
               target="_blank"
               rel="noopener noreferrer"
               className="group/tg flex items-center gap-3 rounded-2xl border border-[#229ED9]/40 bg-[#229ED9]/10 p-3 text-left transition-all duration-200 hover:border-[#229ED9] hover:bg-[#229ED9]/20 active:scale-[0.98]"

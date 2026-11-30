@@ -7,6 +7,9 @@ import { CheckCircle2, Clock3, FileDown, RefreshCw, XCircle } from "lucide-react
 
 import { Button } from "@/components/ui/button"
 import { createMonobankInvoice, fiscalReceiptUrl, getMonobankOrderStatus, type MonobankOrderStatus } from "@/lib/api/monobank"
+import { getLastOrder, getOrderByPublicId } from "@/lib/api/orders"
+import { pushPurchase } from "@/lib/analytics/data-layer"
+import { getPurchaseItems, isEligibleOrder } from "@/lib/analytics/order-purchase"
 import { formatPrice } from "@/lib/formatters/price"
 import { MonobankMark } from "./MonobankMark"
 
@@ -47,6 +50,21 @@ export function PaymentResult() {
     void check(1)
     return () => { controller.abort(); if (timer) clearTimeout(timer) }
   }, [publicId, refreshKey])
+
+  useEffect(() => {
+    if (!publicId || status?.orderPublicId !== publicId || status.paymentStatus !== "Paid" || !status.isPaid) return
+    let active = true
+    async function reportPaidPurchase() {
+      try {
+        const order = await getOrderByPublicId(publicId!)
+        if (!active || order.publicId !== publicId || order.paymentStatus !== "Paid" || !isEligibleOrder(order)) return
+        const items = await getPurchaseItems(order, getLastOrder(publicId!))
+        if (active) pushPurchase(order.publicId, order.orderNumber, items)
+      } catch { /* A later status refresh can retry if order details are unavailable. */ }
+    }
+    void reportPaidPurchase()
+    return () => { active = false }
+  }, [publicId, status])
 
   async function retryPayment() {
     if (!publicId) return

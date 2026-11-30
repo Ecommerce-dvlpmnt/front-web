@@ -60,8 +60,8 @@ export function CheckoutForm() {
   const [isLoadingCities, setIsLoadingCities] = useState(false)
   const [isLoadingWarehouses, setIsLoadingWarehouses] = useState(false)
   const hasReportedBeginCheckout = useRef(false)
-  const previousDeliveryType = useRef<CheckoutDetails["deliveryType"]>("Warehouse")
-  const previousPaymentMethod = useRef<CheckoutDetails["paymentMethod"]>("CashOnDelivery")
+  const previousDeliveryType = useRef<CheckoutDetails["deliveryType"] | null>(null)
+  const previousPaymentMethod = useRef<CheckoutDetails["paymentMethod"] | null>(null)
   const form = useForm<CheckoutDetails>({
     resolver: zodResolver(checkoutDetailsSchema),
     defaultValues: {
@@ -86,9 +86,9 @@ export function CheckoutForm() {
   const paymentMethod = useWatch({ control: form.control, name: "paymentMethod" })
 
   useEffect(() => {
+    if (!isHydrated || items.length === 0) return
     if (deliveryType === previousDeliveryType.current) return
     previousDeliveryType.current = deliveryType
-    if (!isHydrated || items.length === 0) return
     const shippingTiers: Record<CheckoutDetails["deliveryType"], string> = {
       Warehouse: "Nova Poshta warehouse",
       Postomat: "Nova Poshta parcel locker",
@@ -98,9 +98,9 @@ export function CheckoutForm() {
   }, [deliveryType, isHydrated, items, totalPrice])
 
   useEffect(() => {
+    if (!isHydrated || items.length === 0) return
     if (paymentMethod === previousPaymentMethod.current) return
     previousPaymentMethod.current = paymentMethod
-    if (!isHydrated || items.length === 0) return
     const paymentTypes: Record<CheckoutDetails["paymentMethod"], string> = {
       CashOnDelivery: "Cash on delivery",
       Online: "IBAN bank transfer",

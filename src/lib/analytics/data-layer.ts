@@ -7,6 +7,8 @@ export interface EcommerceItem {
   quantity: number
   item_category?: string
   index?: number
+  discount?: number
+  product_id?: string
 }
 
 interface EcommercePayload {
@@ -22,23 +24,33 @@ interface EcommercePayload {
 
 declare global {
   interface Window {
-    dataLayer?: Array<IArguments | unknown[]>
+    dataLayer?: Array<Record<string, unknown> | unknown[]>
     gtag?: (...args: unknown[]) => void
     __jingleGa4Configured?: boolean
   }
 }
 
 const reportedPurchases = new Set<string>()
+const gtmId = process.env.NEXT_PUBLIC_GTM_ID?.trim()
+const ga4Id = process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID?.trim()
+const analyticsMode = /^GTM-[A-Z0-9]+$/i.test(gtmId ?? "") ? "gtm" :
+  /^G-[A-Z0-9]+$/i.test(ga4Id ?? "") ? "ga4" : null
 
-export function pushAnalyticsEvent(event: string, params: Record<string, unknown>): boolean {
-  if (typeof window === "undefined") return false
+export function pushAnalyticsEvent(event: string, params: Record<string, unknown>, ecommerce = false): boolean {
+  if (typeof window === "undefined" || !analyticsMode) return false
 
   try {
     window.dataLayer = window.dataLayer ?? []
-    if (window.gtag) {
-      window.gtag("event", event, params)
+    if (analyticsMode === "gtm") {
+      if (ecommerce) {
+        window.dataLayer.push({ ecommerce: null })
+        window.dataLayer.push({ event, ecommerce: params })
+      } else {
+        window.dataLayer.push({ event, ...params })
+      }
     } else {
-      window.dataLayer.push(["event", event, params])
+      window.gtag = window.gtag ?? function (...args: unknown[]) { window.dataLayer!.push(args) }
+      window.gtag("event", event, params)
     }
     return true
   } catch {
@@ -53,6 +65,7 @@ export function getEcommerceItem(
   return {
     // Keep in sync with <g:id> in src/app/feed.xml/route.ts.
     item_id: product.sku?.trim() || product.id,
+    product_id: product.id,
     item_name: product.name,
     price: product.price,
     quantity,
@@ -65,7 +78,7 @@ export function pushEcommerceEvent(
   ecommerce: EcommercePayload,
   eventParams: { order_number?: number } = {}
 ) {
-  return pushAnalyticsEvent(event, { ...ecommerce, ...eventParams })
+  return pushAnalyticsEvent(event, { ...ecommerce, ...eventParams }, true)
 }
 
 export function pushAddToCart(product: Product, quantity: number) {
@@ -121,14 +134,13 @@ export function pushBeginCheckout(items: CartAnalyticsItem[], value: number) {
 export function pushPurchase(
   transactionId: string,
   orderNumber: number,
-  items: EcommerceItem[],
-  value: number
+  items: EcommerceItem[]
 ) {
-  if (typeof window === "undefined" || !transactionId || reportedPurchases.has(transactionId)) return false
+  if (typeof window === "undefined" || !transactionId || items.length === 0 || reportedPurchases.has(transactionId)) return false
 
   const storageKey = `jingle-decor:purchase-reported:${transactionId}`
   try {
-    if (window.sessionStorage.getItem(storageKey)) return false
+    if (window.localStorage.getItem(storageKey)) return false
   } catch {
     // Storage can be unavailable in private browsing; keep the in-memory guard.
   }
@@ -136,14 +148,14 @@ export function pushPurchase(
   const sent = pushEcommerceEvent("purchase", {
     transaction_id: transactionId,
     currency: "UAH",
-    value,
+    value: items.reduce((sum, item) => sum + item.price * item.quantity, 0),
     items,
   }, { order_number: orderNumber })
 
   if (sent) {
     reportedPurchases.add(transactionId)
     try {
-      window.sessionStorage.setItem(storageKey, "1")
+      window.localStorage.setItem(storageKey, "1")
     } catch {
       // The in-memory guard still protects this page load.
     }
