@@ -44,7 +44,8 @@ export function ProductOptionControls({ product, options, onSelect, compact = fa
               const selected = current.dimension === dimension
               return optionControl(target, `${dimensionLabel} ${dimension}${target.stock <= 0 ? ", немає в наявності" : ""}`,
                 <>{dimension}{target.stock <= 0 && <span className="sr-only"> — немає в наявності</span>}</>,
-                cn("rounded-md border px-2 py-1 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                               cn("whitespace-nowrap rounded-md border font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                  compact ? "min-h-6 px-1.5 py-0.5 text-[10.5px] sm:px-2 sm:text-[11.5px]" : "px-2 py-1 text-xs",
                   selected ? "border-gold bg-gold/15 font-semibold text-foreground" : "border-border bg-muted/40 text-muted-foreground hover:border-gold/50 hover:text-foreground"))
             })}
           </div>
