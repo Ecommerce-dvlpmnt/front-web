@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const backendUrl = new URL(process.env.API_URL ?? "http://localhost:5000/api");
 
 const nextConfig: NextConfig = {
+  serverExternalPackages: ["lenis"],
   // Preserve Next 16.4.3's HTML-only bot list and include AI fetchers, so they
   // receive complete metadata in <head> without having to execute JavaScript.
   htmlLimitedBots: /[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight|Googlebot|GPTBot|OAI-SearchBot|ChatGPT-User|Perplexity|Claude/i,
