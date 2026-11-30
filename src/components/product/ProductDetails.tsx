@@ -263,7 +263,7 @@ export function ProductDetails({
                   }`}
                   aria-label={`Показати фото ${index + 1}`}
                   aria-pressed={selectedImageIndex === index}
-                  onClick={() => { setSelectedImageIndex(index); setLightboxIndex(index) }}
+                  onClick={() => setSelectedImageIndex(index)}
                 >
                   <Image
                     src={image.src}
