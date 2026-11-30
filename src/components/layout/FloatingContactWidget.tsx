@@ -25,6 +25,8 @@ export function FloatingContactWidget() {
   const pathname = usePathname()
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
 
   const phone = shopConfig.contact.phone || "+380965844009"
   const cleanTelHref = `tel:${phone.replace(/[^+\d]/g, "")}`
@@ -33,9 +35,12 @@ export function FloatingContactWidget() {
   useEffect(() => {
     if (!isOpen) return
 
+    closeButtonRef.current?.focus()
+
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setIsOpen(false)
+        triggerRef.current?.focus()
       }
     }
 
@@ -67,7 +72,7 @@ export function FloatingContactWidget() {
         id="floating-contact-popover"
         role="dialog"
         aria-label="Швидкий зв'язок з магазином"
-        aria-hidden={!isOpen}
+        inert={!isOpen}
         className={cn(
           "mb-3.5 w-72 origin-bottom-right rounded-3xl border border-[#D4AF37]/50 bg-card/98 p-4 text-card-foreground shadow-2xl backdrop-blur-md transition-all duration-200 ease-out dark:bg-[#0F1B15]/98",
           isOpen
@@ -85,8 +90,12 @@ export function FloatingContactWidget() {
             </p>
           </div>
           <button
+            ref={closeButtonRef}
             type="button"
-            onClick={() => setIsOpen(false)}
+            onClick={() => {
+              setIsOpen(false)
+              triggerRef.current?.focus()
+            }}
             aria-label="Закрити меню"
             className="flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
           >
@@ -161,6 +170,7 @@ export function FloatingContactWidget() {
 
         {/* Сама кнопка вызова */}
         <button
+          ref={triggerRef}
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
           aria-expanded={isOpen}
