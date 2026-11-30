@@ -25,11 +25,11 @@ const lightBannerSlides: readonly HeroBannerSlide[] = [
     href: "/catalog/rizdvyani-vinky",
     linkLabel: "Різдвяні вінки, що створюють настрій — переглянути вінки",
     desktop: {
-      src: "/images/hero/H02-Rizdviani-vinky-Cream-1440x540.svg",
+      src: "https://pub-430d07276bf946138889609f9e67054c.r2.dev/images/hero/H02-Rizdviani-vinky-Cream-1440x540.webp",
       alt: "Різдвяні вінки, що створюють настрій — пишна лита хвоя та оксамитовий декор",
     },
     mobile: {
-      src: "/images/hero/M01-Vinky-Cream-430x680.svg",
+      src: "https://pub-430d07276bf946138889609f9e67054c.r2.dev/images/hero/M01-Vinky-Cream-430x680.webp",
       alt: "Різдвяні вінки, що створюють настрій — лита хвоя й оксамитовий декор",
     },
   },
@@ -38,11 +38,11 @@ const lightBannerSlides: readonly HeroBannerSlide[] = [
     href: "/#catalog",
     linkLabel: "З прийдешніми святами та теплим Новим роком — до святкової колекції",
     desktop: {
-      src: "/images/hero/H05-Sviata-2027-Cream-1440x540.svg",
+      src: "https://pub-430d07276bf946138889609f9e67054c.r2.dev/images/hero/H05-Sviata-2027-Cream-1440x540%20(2).webp",
       alt: "З прийдешніми святами та теплим Новим роком — святкова колекція Jingle Decor",
     },
     mobile: {
-      src: "/images/hero/M06-Sviata-2027-Cream-430x680.svg",
+      src: "https://pub-430d07276bf946138889609f9e67054c.r2.dev/images/hero/M06-Sviata-2027-Cream-430x680.webp",
       alt: "З прийдешніми святами та теплим Новим роком — святкова колекція Jingle Decor",
     },
   },
@@ -51,11 +51,11 @@ const lightBannerSlides: readonly HeroBannerSlide[] = [
     href: "/#catalog",
     linkLabel: "Святковий декор та набори оксамитових кульок — перейти до каталогу",
     desktop: {
-      src: "/images/hero/H07-Yakisnyi-dekor-Cream-1440x540.svg",
+      src: "https://pub-430d07276bf946138889609f9e67054c.r2.dev/images/hero/H07-Yakisnyi-dekor-Cream-1440x540.webp",
       alt: "Святковий декор, який тішить роками — 100% лита хвоя без запаху та обсипання",
     },
     mobile: {
-      src: "/images/hero/M02-Oksamytovi-kulky-Cream-430x680.svg",
+      src: "https://pub-430d07276bf946138889609f9e67054c.r2.dev/images/hero/M02-Oksamytovi-kulky-Cream-430x680.webp",
       alt: "Набори оксамитових ялинкових кульок у подарунковій коробці",
     },
   },
@@ -64,11 +64,11 @@ const lightBannerSlides: readonly HeroBannerSlide[] = [
     href: "/catalog/khvoyni-hirlyandy",
     linkLabel: "Світлодіодні гірлянди для теплої атмосфери — обрати гірлянду",
     desktop: {
-      src: "/images/hero/H08-Hirliandy-Cream-1440x540.svg",
+      src: "https://pub-430d07276bf946138889609f9e67054c.r2.dev/images/hero/H08-Hirliandy-Cream-1440x540%20(1).webp",
       alt: "Світлодіодні гірлянди для теплої атмосфери — роса, штори та вогники",
     },
     mobile: {
-      src: "/images/hero/M04-Hirliandy-Emerald-430x680.svg",
+      src: "https://pub-430d07276bf946138889609f9e67054c.r2.dev/images/hero/M04-Hirliandy-Emerald-430x680.webp",
       alt: "Світлодіодні гірлянди для теплої атмосфери — роса, штори та вогники",
     },
   },
@@ -80,11 +80,11 @@ const darkBannerSlides: readonly HeroBannerSlide[] = [
     href: "/#catalog",
     linkLabel: "Литі ялинки для казкового затишку — обрати ялинку",
     desktop: {
-      src: "/images/hero/H01-Lyti-yalynky-Emerald-1440x540.svg",
+      src: "https://pub-430d07276bf946138889609f9e67054c.r2.dev/images/hero/h01_lyti_yalynky_emerald_1440x540_2x.webp",
       alt: "Литі ялинки для казкового затишку — 100% лита хвоя від українського виробника",
     },
     mobile: {
-      src: "/images/hero/M03-Lyti-yalynky-Emerald-430x680.svg",
+      src: "https://pub-430d07276bf946138889609f9e67054c.r2.dev/images/hero/M03-Lyti-yalynky-Emerald-430x680.webp",
       alt: "Литі ялинки для казкового затишку — 100% лита хвоя від виробника",
     },
   },
@@ -93,11 +93,11 @@ const darkBannerSlides: readonly HeroBannerSlide[] = [
     href: "/catalog/khvoyni-hirlyandy",
     linkLabel: "Світлодіодні гірлянди для теплої атмосфери — обрати гірлянду",
     desktop: {
-      src: "/images/hero/H03-Hirliandy-Emerald-1440x540.svg",
+      src: "https://pub-430d07276bf946138889609f9e67054c.r2.dev/images/hero/H03-Hirliandy-Emerald-1440x540.webp",
       alt: "Світлодіодні гірлянди для теплої атмосфери — роса, штори та вогники",
     },
     mobile: {
-      src: "/images/hero/M04-Hirliandy-Emerald-430x680.svg",
+      src: "https://pub-430d07276bf946138889609f9e67054c.r2.dev/images/hero/M04-Hirliandy-Emerald-430x680.webp",
       alt: "Світлодіодні гірлянди для теплої атмосфери — роса, штори та вогники",
     },
   },
@@ -106,11 +106,11 @@ const darkBannerSlides: readonly HeroBannerSlide[] = [
     href: "/#catalog",
     linkLabel: "З прийдешніми святами та теплим Новим роком — до святкової колекції",
     desktop: {
-      src: "/images/hero/H04-Sviata-2027-Emerald-1440x540.svg",
+      src: "https://pub-430d07276bf946138889609f9e67054c.r2.dev/images/hero/H04-Sviata-2027-Emerald-1440x540%20(1).webp",
       alt: "З прийдешніми святами та теплим Новим роком — святкова колекція Jingle Decor",
     },
     mobile: {
-      src: "/images/hero/M05-Sviata-2027-Emerald-430x680.svg",
+      src: "https://pub-430d07276bf946138889609f9e67054c.r2.dev/images/hero/M05-Sviata-2027-Emerald-430x680.webp",
       alt: "З прийдешніми святами та теплим Новим роком — святкова колекція Jingle Decor",
     },
   },
@@ -119,12 +119,12 @@ const darkBannerSlides: readonly HeroBannerSlide[] = [
     href: "/#catalog",
     linkLabel: "Святковий комплект та оксамитові кульки — зібрати комплект",
     desktop: {
-      src: "/images/hero/H06-Sviatkovyi-komplekt-Emerald-1440x540.svg",
+      src: "https://pub-430d07276bf946138889609f9e67054c.r2.dev/images/hero/H06-Sviatkovyi-komplekt-Emerald-1440x540%20(1).webp",
       alt: "Зберіть ідеальну ялинку під ключ — лита ялинка, гірлянда-роса та оксамитові кульки",
     },
     mobile: {
-      src: "/images/hero/V01-Oksamytovi-kulky-Emerald-600x920.svg",
-      alt: "Набори оксамитових ялинкових кульок — преміальний матовий текстиль",
+      src: "https://pub-430d07276bf946138889609f9e67054c.r2.dev/images/hero/M03-Lyti-yalynky-Emerald-430x680.webp",
+      alt: "Лита ялинка для святкового комплекту",
     },
   },
 ]
