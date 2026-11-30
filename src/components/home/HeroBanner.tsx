@@ -119,7 +119,7 @@ const darkBannerSlides: readonly HeroBannerSlide[] = [
     href: "/#catalog",
     linkLabel: "Святковий комплект та оксамитові кульки — зібрати комплект",
     desktop: {
-      src: "https://pub-430d07276bf946138889609f9e67054c.r2.dev/images/hero/H06-Sviatkovyi-komplekt-Emerald-1440x540%20(1).webp",
+      src: "/images/hero/H06-Sviatkovyi-komplekt-Emerald-1440x540.webp",
       alt: "Зберіть ідеальну ялинку під ключ — лита ялинка, гірлянда-роса та оксамитові кульки",
     },
     mobile: {
