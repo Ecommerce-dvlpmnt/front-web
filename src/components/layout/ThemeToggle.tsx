@@ -1,7 +1,7 @@
 "use client"
 
 import { Moon, Sun } from "lucide-react"
-import { useEffect, useSyncExternalStore } from "react"
+import { useSyncExternalStore } from "react"
 
 import { Button } from "@/components/ui/button"
 
@@ -14,9 +14,7 @@ function getTheme(): Theme {
     return storedTheme
   }
 
-  return window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light"
+  return "dark"
 }
 
 function subscribe(onStoreChange: () => void) {
@@ -26,12 +24,8 @@ function subscribe(onStoreChange: () => void) {
 }
 
 export function ThemeToggle() {
-  const theme = useSyncExternalStore(subscribe, getTheme, () => "light")
+  const theme = useSyncExternalStore(subscribe, getTheme, () => "dark")
   const isDark = theme === "dark"
-
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", isDark)
-  }, [isDark])
 
   function toggleTheme() {
     const nextTheme: Theme = isDark ? "light" : "dark"

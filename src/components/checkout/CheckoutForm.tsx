@@ -49,6 +49,7 @@ export function CheckoutForm() {
   const [serverError, setServerError] = useState<string | null>(null)
   const [createdMonobankOrder, setCreatedMonobankOrder] = useState<string | null>(null)
   const [isRetryingPayment, setIsRetryingPayment] = useState(false)
+  const [isLeavingCheckout, setIsLeavingCheckout] = useState(false)
   const [citySearch, setCitySearch] = useState("")
   const [cities, setCities] = useState<Array<{ Ref: string; Description: string; AreaDescription?: string | null }>>([])
   const [warehouses, setWarehouses] = useState<NovaPoshtaWarehouse[]>([])
@@ -223,10 +224,12 @@ export function CheckoutForm() {
         return
       }
 
+      setIsLeavingCheckout(true)
       clearCart()
       clearCartStorage()
       router.push(`/order/success?publicId=${encodeURIComponent(order.publicId)}`)
     } catch (error) {
+      setIsLeavingCheckout(false)
       setServerError(
         error instanceof Error
           ? error.message
@@ -240,14 +243,24 @@ export function CheckoutForm() {
     setIsRetryingPayment(true)
     try {
       const pageUrl = await createMonobankInvoice(publicId)
+      setIsLeavingCheckout(true)
       clearCart()
       clearCartStorage()
-      window.location.href = pageUrl
+      window.location.assign(pageUrl)
     } catch (error) {
+      setIsLeavingCheckout(false)
       setServerError(`${error instanceof Error ? error.message : "Не вдалося перейти до оплати."} Замовлення вже створене — повторіть оплату без нового оформлення.`)
     } finally {
       setIsRetryingPayment(false)
     }
+  }
+
+  if (isLeavingCheckout) {
+    return (
+      <div className="rounded-2xl border border-border bg-card px-6 py-16 text-center text-sm text-muted-foreground" role="status">
+        {paymentMethod === "Monobank" ? "Переходимо до оплати…" : "Відкриваємо ваше замовлення…"}
+      </div>
+    )
   }
 
   if (!isHydrated) {

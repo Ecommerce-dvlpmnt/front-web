@@ -52,9 +52,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang="uk"
-      className={`h-full antialiased ${fontSans.variable} ${fontHeading.variable}`}
+      className={`dark h-full antialiased ${fontSans.variable} ${fontHeading.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: 'try{document.documentElement.classList.toggle("dark",localStorage.getItem("theme")!=="light")}catch(e){}' }} />
+      </head>
       <body className="flex min-h-full flex-col" suppressHydrationWarning>
         <GoogleTag id={process.env.NEXT_PUBLIC_GOOGLE_TAG_ID} ga4Id={process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID} />
         <Suspense fallback={null}>
