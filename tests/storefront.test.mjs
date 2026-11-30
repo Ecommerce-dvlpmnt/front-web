@@ -53,6 +53,25 @@ function renderStorefront(load, Component, props) {
   return renderToStaticMarkup(React.createElement(ImageConfigContext.Provider, { value: config }, React.createElement(Component, props)))
 }
 
+test("all trees includes only tree branches and keeps the category on later pages", () => {
+  const { ALL_TREES_SLUG, getAllTreeCategoryIds, getCatalogHref, getTreeCategories } = sourceLoader()("@/features/catalog/navigation")
+  const category = (id, slug, children = []) => ({ id, slug, name: slug, children })
+  const categories = [
+    category("parent", "yalynky", [
+      category("cast", "lyti-yalynky", [category("cast-child", "cast-child")]),
+      category("ornaments", "yalynkovi-kuli-ta-ihrashky"),
+    ]),
+    category("premium", "premium-yalynky"),
+    category("snow", "zasnizheni-yalynky"),
+    category("pot", "v-horshchykakh"),
+    category("pvc", "yalynky-pvkh"),
+    category("wreath", "rizdvyani-vinky"),
+  ]
+  assert.deepEqual(getTreeCategories(categories).map((item) => item.id), ["cast", "premium", "snow", "pot", "pvc"])
+  assert.deepEqual(getAllTreeCategoryIds(categories), ["parent", "cast", "cast-child", "premium", "snow", "pot", "pvc"])
+  assert.equal(getCatalogHref({ categorySlug: ALL_TREES_SLUG, pageNumber: 3 }), "/catalog/yalynky?page=3#catalog")
+})
+
 test("admin product create and update send an explicit image array to the backend", async () => {
   const calls = []
   const load = sourceLoader({

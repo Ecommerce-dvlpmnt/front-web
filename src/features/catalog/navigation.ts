@@ -1,5 +1,15 @@
 import type { CategoryTreeNode } from "@/types/category"
 
+export const ALL_TREES_SLUG = "yalynky"
+export const TREE_CATEGORY_SLUGS = [
+  "lyti-yalynky",
+  "premium-yalynky",
+  "zasnizheni-yalynky",
+  "v-horshchykakh",
+  "yalynky-pvkh",
+] as const
+const treeCategorySlugs = new Set<string>(TREE_CATEGORY_SLUGS)
+
 export type CatalogSearchParams = Record<string, string | string[] | undefined>
 export interface CatalogFilters {
   sortBy?: "date_desc" | "price_asc" | "price_desc"
@@ -64,4 +74,21 @@ export function findCatalogCategory(categories: CategoryTreeNode[], slug: string
 
 export function getCatalogCategoryIds(category: CategoryTreeNode): string[] {
   return [category.id, ...category.children.flatMap(getCatalogCategoryIds)]
+}
+
+export function getTreeCategories(categories: CategoryTreeNode[]): CategoryTreeNode[] {
+  return categories.flatMap(function flatten(category): CategoryTreeNode[] {
+    return [
+      ...(treeCategorySlugs.has(category.slug) ? [category] : []),
+      ...category.children.flatMap(flatten),
+    ]
+  })
+}
+
+export function getAllTreeCategoryIds(categories: CategoryTreeNode[]): string[] {
+  const parent = categories.find((category) => category.slug === ALL_TREES_SLUG || category.name.trim().toLowerCase() === "ялинки")
+  return [...new Set([
+    ...(parent ? [parent.id] : []),
+    ...getTreeCategories(categories).flatMap(getCatalogCategoryIds),
+  ])]
 }

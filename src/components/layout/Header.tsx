@@ -17,7 +17,7 @@ import { BrandLogo } from "@/components/layout/BrandLogo"
 import { CartDrawer } from "@/components/cart/CartDrawer"
 import { useCart } from "@/components/cart/CartContext"
 import { shopConfig } from "@/lib/config/shop"
-import { getCatalogHref } from "@/features/catalog/navigation"
+import { ALL_TREES_SLUG, getCatalogHref, getTreeCategories } from "@/features/catalog/navigation"
 import { cn } from "@/lib/utils"
 import type { CategoryTreeNode } from "@/types/category"
 
@@ -35,11 +35,7 @@ export function Header({ categories = [] }: HeaderProps) {
   // 1. Ялинки (всі ялинки + підвиди: Литі, Преміум, Засніжені, В горщиках, ПВХ)
   // 2. Різдвяні вінки
   // 3. Хвойні гірлянди
-  const treeCategories = (categories ?? []).filter((c) =>
-    c.slug.includes("yalyn") ||
-    c.slug.includes("horshchyk") ||
-    c.name.toLowerCase().includes("ялин")
-  )
+  const treeCategories = getTreeCategories(categories ?? [])
 
   const wreathsCategory = (categories ?? []).find((c) =>
     c.slug === "rizdvyani-vinky" || c.name.toLowerCase().includes("вінк")
@@ -53,6 +49,7 @@ export function Header({ categories = [] }: HeaderProps) {
 
   const otherCategories = (categories ?? []).filter((c) =>
     !treeCategories.some((t) => t.id === c.id) &&
+    c.slug !== ALL_TREES_SLUG &&
     c.id !== wreathsCategory?.id &&
     c.id !== garlandsCategory?.id
   )
@@ -109,7 +106,8 @@ export function Header({ categories = [] }: HeaderProps) {
             {/* 1. Ялинки (з випадаючим меню підкатегорій при наведенні) */}
             <div className="relative group py-2">
               <Link
-                href={getCatalogHref()}
+                href={getCatalogHref({ categorySlug: ALL_TREES_SLUG })}
+                scroll={false}
                 prefetch={false}
                 className="flex items-center gap-1 rounded-md px-1 py-0.5 text-sm font-medium text-foreground/80 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-[#D4AF37]/60"
               >
@@ -123,7 +121,8 @@ export function Header({ categories = [] }: HeaderProps) {
                 <div className="invisible group-hover:visible group-focus-within:visible opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all duration-200 absolute left-0 top-full pt-1.5 z-50 min-w-56">
                   <div className="rounded-2xl border border-border/80 bg-background/95 p-2 shadow-xl backdrop-blur-md">
                     <Link
-                      href={getCatalogHref()}
+                      href={getCatalogHref({ categorySlug: ALL_TREES_SLUG })}
+                      scroll={false}
                       prefetch={false}
                       className="block rounded-lg px-3 py-1.5 text-xs font-semibold text-foreground outline-none hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-[#D4AF37]/60"
                     >
@@ -212,7 +211,8 @@ export function Header({ categories = [] }: HeaderProps) {
             {/* Ялинки */}
             <div className="flex flex-col">
               <Link
-                href={getCatalogHref()}
+                href={getCatalogHref({ categorySlug: ALL_TREES_SLUG })}
+                scroll={false}
                 prefetch={false}
                 className="flex min-h-11 items-center rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors hover:bg-muted"
                 onClick={() => setIsMenuOpen(false)}

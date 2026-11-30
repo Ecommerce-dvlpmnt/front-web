@@ -26,6 +26,7 @@ export function SmoothScroll() {
         orientation: "vertical",
         gestureOrientation: "vertical",
         smoothWheel: true,
+        anchors: true,
         wheelMultiplier: 0.9,
         touchMultiplier: 1.0,
         autoResize: true,

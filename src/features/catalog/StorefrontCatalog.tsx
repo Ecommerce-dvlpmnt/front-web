@@ -6,7 +6,7 @@ import { getProducts } from "@/lib/api/products"
 import { shopConfig } from "@/lib/config/shop"
 import { getSeoData } from "@/lib/api/seo"
 import { categoryGraph } from "@/lib/seo/structured-data"
-import { findCatalogCategory, getCatalogCategoryIds, getCatalogHref, type CatalogFilters } from "@/features/catalog/navigation"
+import { ALL_TREES_SLUG, findCatalogCategory, getAllTreeCategoryIds, getCatalogCategoryIds, getCatalogHref, type CatalogFilters } from "@/features/catalog/navigation"
 import { getGroupVariantMaps, groupProducts, homepageGroups, paginateGroups } from "@/features/catalog/group-products"
 
 interface StorefrontCatalogProps {
@@ -22,6 +22,11 @@ export async function StorefrontCatalog({ pageNumber, searchQuery, categorySlug,
     : getCategories({ onlyActive: true }).then(buildCategoryTree).catch(() => [])
   const productsPromise = categorySlug
     ? categoriesPromise.then((categories) => {
+        if (categorySlug === ALL_TREES_SLUG) {
+          const categoryIds = getAllTreeCategoryIds(categories)
+          if (categoryIds.length === 0) notFound()
+          return getProducts({ includeDetails: true, categoryIds, search: searchQuery, ...filters })
+        }
         const category = findCatalogCategory(categories, categorySlug)
         if (!category) notFound()
         const categoryIds = getCatalogCategoryIds(category)
@@ -34,7 +39,8 @@ export async function StorefrontCatalog({ pageNumber, searchQuery, categorySlug,
       })
     : getProducts({ includeDetails: true, search: searchQuery, ...filters })
   const [categories, products] = await Promise.all([categoriesPromise, productsPromise])
-  const category = categorySlug ? findCatalogCategory(categories, categorySlug) : undefined
+  const isAllTrees = categorySlug === ALL_TREES_SLUG
+  const category = categorySlug && !isAllTrees ? findCatalogCategory(categories, categorySlug) : undefined
   const home = !categorySlug
   const groups = home ? homepageGroups(products) : groupProducts(products, (product) => product.isFeatured === true)
   const productPage = paginateGroups(groups, pageNumber)
@@ -52,11 +58,11 @@ export async function StorefrontCatalog({ pageNumber, searchQuery, categorySlug,
   return (
     <CatalogSection
       structuredData={category ? categoryGraph(seo?.jsonLd, category, productPage.items, pageNumber) : undefined}
-      eyebrow={category ? "Категорія" : shopConfig.seasonal.catalogEyebrow}
-      title={category?.name ?? shopConfig.seasonal.catalogTitle}
+      eyebrow={category || isAllTrees ? "Категорія" : shopConfig.seasonal.catalogEyebrow}
+      title={isAllTrees ? "Всі ялинки" : category?.name ?? shopConfig.seasonal.catalogTitle}
       description={searchQuery
         ? `Результати пошуку для «${searchQuery}».`
-        : category ? "Зібрали товари цієї категорії, щоб вам було простіше обрати особливу річ."
+        : category || isAllTrees ? "Зібрали товари цієї категорії, щоб вам було простіше обрати особливу річ."
           : "Обирайте подарунки та декор для особливих моментів."}
       productPage={productPage}
       heightVariantsByProductId={heightVariantsByProductId}

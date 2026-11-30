@@ -5,9 +5,10 @@ import { getSeoData } from "@/lib/api/seo"
 import { catalogMetadata } from "@/lib/seo/metadata"
 
 import { CatalogSkeleton } from "@/features/catalog/CatalogSkeleton"
+import { CatalogAnchorScroll } from "@/features/catalog/CatalogAnchorScroll"
 import { StorefrontCatalog } from "@/features/catalog/StorefrontCatalog"
 import { CatalogFilters } from "@/features/catalog/CatalogFilters"
-import { getCatalogFilters, getCatalogPageNumber, getCatalogQuery, type CatalogSearchParams } from "@/features/catalog/navigation"
+import { ALL_TREES_SLUG, getCatalogFilters, getCatalogPageNumber, getCatalogQuery, type CatalogSearchParams } from "@/features/catalog/navigation"
 
 interface CategoryPageProps {
   params: Promise<{ slug: string }>
@@ -16,6 +17,10 @@ interface CategoryPageProps {
 
 export async function generateMetadata({ params, searchParams }: CategoryPageProps) {
   const [{ slug }, query] = await Promise.all([params, searchParams])
+  if (slug === ALL_TREES_SLUG) {
+    return catalogMetadata(`/catalog/${ALL_TREES_SLUG}`, "Всі ялинки — Jingle Decor",
+      "Литі, преміум, засніжені ялинки, ялинки в горщиках та ПВХ. Обирайте свою ялинку з доставкою по Україні.", query)
+  }
   const [category, seo] = await Promise.all([getCategoryBySlug(slug), getSeoData("category", slug)])
   if (!category || !category.isActive) notFound()
   // Legacy API metaTitle can contain the former supplier's brand.
@@ -32,6 +37,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
 
   return (
     <div className="relative overflow-x-clip bg-background">
+      {slug === ALL_TREES_SLUG && <CatalogAnchorScroll />}
       <div
         className="pointer-events-none absolute top-16 left-1/2 -z-0 h-[28rem] w-[60rem] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(212,175,55,0.08),transparent_68%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(24,62,46,0.45),transparent_68%)] blur-2xl"
         aria-hidden="true"

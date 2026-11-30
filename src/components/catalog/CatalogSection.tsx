@@ -5,7 +5,7 @@ import { MobileCategoryNav } from "@/components/catalog/MobileCategoryNav"
 import { ProductGrid } from "@/components/catalog/ProductGrid"
 import { CatalogPagination } from "@/features/catalog/CatalogPagination"
 import { CatalogReset } from "@/features/catalog/CatalogReset"
-import { findCatalogCategory, getCatalogCategoryIds, getCatalogHref, type CatalogFilters as Filters } from "@/features/catalog/navigation"
+import { ALL_TREES_SLUG, findCatalogCategory, getCatalogCategoryIds, getCatalogHref, getTreeCategories, type CatalogFilters as Filters } from "@/features/catalog/navigation"
 import type { ProductHeightVariant } from "@/features/product/height-variants"
 import { formatCategoryName } from "@/lib/formatters/category"
 import { cn } from "@/lib/utils"
@@ -31,7 +31,9 @@ export function CatalogSection({ title, eyebrow, description, productPage, heigh
   const parent = currentCategory?.parentId ? categories.flatMap(function flatten(category): CategoryTreeNode[] {
     return [category, ...category.children.flatMap(flatten)]
   }).find((category) => category.id === currentCategory.parentId) : undefined
-  const subcategories = currentCategory?.children.length ? currentCategory.children : parent?.children ?? []
+  const subcategories = activeCategorySlug === ALL_TREES_SLUG
+    ? getTreeCategories(categories)
+    : currentCategory?.children.length ? currentCategory.children : parent?.children ?? []
   const currentTitle = currentCategory ? formatCategoryName(currentCategory.name) : title
   const href = (slug?: string) => getCatalogHref({ categorySlug: slug, searchQuery, filters })
 
@@ -62,7 +64,18 @@ export function CatalogSection({ title, eyebrow, description, productPage, heigh
         >
           Усі товари
         </Link>
+        {getTreeCategories(categories).length > 0 && (
+          <Link
+            href={href(ALL_TREES_SLUG)}
+            prefetch={false}
+            className={cn("shrink-0 rounded-full border px-4 py-2 text-xs font-semibold uppercase tracking-wider transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring", activeCategorySlug === ALL_TREES_SLUG ? "border-[#D4AF37]/50 bg-[#181512] text-[#FAF8F5] dark:bg-gradient-to-r dark:from-[#E5C158] dark:via-[#F3D078] dark:to-[#D4AF37] dark:text-[#14110C] shadow-xs" : "border-border/85 bg-card/90 text-muted-foreground hover:border-[#D4AF37]/50 hover:text-foreground")}
+            aria-current={activeCategorySlug === ALL_TREES_SLUG ? "page" : undefined}
+          >
+            Всі ялинки
+          </Link>
+        )}
         {categories.map((category) => {
+          if (category.slug === ALL_TREES_SLUG) return null
           const active = currentCategory && getCatalogCategoryIds(category).includes(currentCategory.id)
           return (
             <Link

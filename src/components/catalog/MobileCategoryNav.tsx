@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react"
 import Link from "next/link"
 import { ChevronDown, LayoutGrid } from "lucide-react"
 
-import { getCatalogHref, type CatalogFilters } from "@/features/catalog/navigation"
+import { ALL_TREES_SLUG, getCatalogHref, getTreeCategories, type CatalogFilters } from "@/features/catalog/navigation"
 import { formatCategoryName } from "@/lib/formatters/category"
 import { cn } from "@/lib/utils"
 import type { CategoryTreeNode } from "@/types/category"
@@ -61,7 +61,7 @@ export function MobileCategoryNav({ categories, activeCategorySlug, searchQuery,
         <span className="flex min-w-0 items-center gap-2.5">
           <LayoutGrid className="size-4 shrink-0 text-[#A0772D] dark:text-[#F3D078]" aria-hidden="true" />
           <span>Категорії</span>
-          {activeCategory && <span className="truncate text-xs font-medium text-[#8C5E14] dark:text-[#F3D078]">· {formatCategoryName(activeCategory.name)}</span>}
+          {(activeCategory || activeCategorySlug === ALL_TREES_SLUG) && <span className="truncate text-xs font-medium text-[#8C5E14] dark:text-[#F3D078]">· {activeCategorySlug === ALL_TREES_SLUG ? "Всі ялинки" : formatCategoryName(activeCategory!.name)}</span>}
         </span>
         <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-180")} aria-hidden="true" />
       </button>
@@ -70,6 +70,11 @@ export function MobileCategoryNav({ categories, activeCategorySlug, searchQuery,
           <Link href={href()} prefetch={false} onClick={() => setIsOpen(false)} aria-current={!activeCategorySlug ? "page" : undefined} className={cn("rounded-xl px-3 py-2.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]", !activeCategorySlug ? "bg-[#163F31] text-[#F3D078]" : "bg-background text-foreground hover:bg-muted")}>
             Усі товари
           </Link>
+          {getTreeCategories(categories).length > 0 && (
+            <Link href={href(ALL_TREES_SLUG)} prefetch={false} onClick={() => setIsOpen(false)} aria-current={activeCategorySlug === ALL_TREES_SLUG ? "page" : undefined} className={cn("rounded-xl px-3 py-2.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]", activeCategorySlug === ALL_TREES_SLUG ? "bg-[#163F31] text-[#F3D078]" : "bg-background text-foreground hover:bg-muted")}>
+              Всі ялинки
+            </Link>
+          )}
           {allCategories.map((category) => (
             <Link key={category.id} href={href(category.slug)} prefetch={false} onClick={() => setIsOpen(false)} aria-current={category.slug === activeCategorySlug ? "page" : undefined} className={cn("rounded-xl px-3 py-2.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]", category.slug === activeCategorySlug ? "bg-[#163F31] text-[#F3D078]" : "bg-background text-foreground hover:bg-muted")}>
               {formatCategoryName(category.name)}
