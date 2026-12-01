@@ -22,6 +22,13 @@ const colors = [
   { pattern: /(?:біл(?:ий|а|е)|white)/iu, label: "Білий", background: "#FFFFFF" },
 ] as const
 
+// Моделі, у яких кожен колір продається окремим товаром (окрема картка),
+// а в одній картці об'єднуються лише розміри/довжини одного кольору.
+const COLOR_SEPARATE_MODEL_KEYS = new Set([
+  "лита штучна хвойна гірлянда lux royal",
+  "лита штучна хвойна гірлянда royal",
+])
+
 function normalized(value: string) {
   return value.normalize("NFKC").toLocaleLowerCase("uk-UA").replace(/[^\p{L}\p{N}]+/gu, " ").trim()
 }
@@ -82,7 +89,8 @@ export function getProductOptionModel(product: Pick<Product, "name" | "attribute
   base = base.replace(/\sна\s+usb(?=\s|$)/iu, " usb")
   const meters = rawDimension && !grid.test(rawDimension) ? Number(rawDimension.match(/[\d.,]+/)?.[0].replace(",", ".")) : 0
   const ledDensity = led && meters > 0 ? Number(led[1]) / meters : 0
-  const key = `${normalized(base)}${ledDensity > 0 ? ` led-per-meter-${ledDensity}` : ""}`
+  const baseKey = `${normalized(base)}${ledDensity > 0 ? ` led-per-meter-${ledDensity}` : ""}`
+  const key = color && COLOR_SEPARATE_MODEL_KEYS.has(baseKey) ? `${baseKey} color-${normalized(color)}` : baseKey
   // A targeted API Search needs a contiguous substring from the original title.
   const fragments = product.name.split(match?.[0] ?? "\u0000")
     .flatMap((part) => colors.reduce((parts, item) => parts.flatMap((value) => value.split(item.pattern)), [part]))
