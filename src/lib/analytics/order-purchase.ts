@@ -30,8 +30,8 @@ export async function getPurchaseItems(order: BackendOrder, localOrder: LocalOrd
     }
   }))
 
-  // The API returns the final order total after a promo code, but original line prices.
-  // Allocate the order-level discount over the lines so GA4 value equals the item sum.
+  // The API returns the final order total after a promo code (discountAmount), but original
+  // line prices. Allocate the order-level discount over the lines so GA4 value equals the item sum.
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0)
   if (subtotal > 0 && order.totalPrice < subtotal) {
     const ratio = order.totalPrice / subtotal

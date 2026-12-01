@@ -2,7 +2,7 @@ import { z } from "zod"
 
 import type { EcommerceItem } from "@/lib/analytics/data-layer"
 import { CART_STORAGE_KEY } from "@/lib/cart/constants"
-import { getReferralCode } from "@/lib/referral/storage"
+import { getReferralCode, normalizeReferralCode } from "@/lib/referral/storage"
 
 export const checkoutDetailsSchema = z.object({
   customerFirstName: z.string().trim().min(2, "Вкажіть ім’я").max(100),
@@ -55,7 +55,10 @@ export interface BackendOrder {
   orderStatus: string
   paymentMethod: "CashOnDelivery" | "Online"
   paymentStatus: string
+  /** Уже зі знижкою за промокодом. */
   totalPrice: number
+  /** Сума знижки за промокодом; 0 або відсутня, якщо промокоду не було. */
+  discountAmount?: number
   createdAt: string
   items: Array<{ productId: string; productName: string; quantity: number; unitPrice: number; lineTotal: number }>
 }
@@ -64,6 +67,7 @@ export interface LocalOrder extends CreateOrderInput {
   id: string
   publicId: string
   total: number
+  discountAmount?: number
   currency: "UAH"
   createdAt: string
   analyticsItems: EcommerceItem[]
@@ -73,12 +77,15 @@ export const LAST_ORDER_STORAGE_KEY = "lumiere:last-order"
 
 export async function createOrder(
   input: CreateOrderInput,
-  options: { analyticsItems: EcommerceItem[] }
+  options: { analyticsItems: EcommerceItem[]; promoCode?: string | null }
 ): Promise<BackendOrder> {
   const parsed = orderSchema.safeParse(input)
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Перевірте дані замовлення")
 
-  const referralCode = getReferralCode()
+  // Промокод (з поля) і партнерський код (з посилання ?ref=) — окремі поля API.
+  // Із промокодом referralCode не передаємо, щоб не нараховувати реферальну винагороду поверх знижки.
+  const promoCode = normalizeReferralCode(options.promoCode)
+  const referralCode = promoCode ? null : getReferralCode()
 
   const response = await fetch("/api/orders", {
     method: "POST",
@@ -89,7 +96,8 @@ export async function createOrder(
       deliveryType: parsed.data.deliveryType === "Postomat" ? "Поштомат" : parsed.data.deliveryType === "Courier" ? "Кур'єр" : "Відділення",
       customerEmail: parsed.data.customerEmail || null,
       customerComment: parsed.data.customerComment || null,
-      ...(referralCode ? { referralCode } : {}),
+      referralCode,
+      promoCode,
     }),
   })
   const payload: unknown = await response.json().catch(() => null)
@@ -112,6 +120,7 @@ export async function createOrder(
       id: String(order.orderNumber),
       publicId: order.publicId,
       total: order.totalPrice,
+      discountAmount: order.discountAmount,
       currency: "UAH",
       createdAt: order.createdAt,
       analyticsItems: options.analyticsItems,

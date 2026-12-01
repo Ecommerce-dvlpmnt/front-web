@@ -10,6 +10,8 @@ import { useRouter } from "next/navigation"
 import { shopConfig } from "@/lib/config/shop"
 import { IbanPaymentDetails } from "@/features/checkout/IbanPaymentDetails"
 import { MonobankMark } from "@/features/checkout/MonobankMark"
+import { PromoCodeField } from "@/features/checkout/PromoCodeField"
+import { applyPromoDiscount, type AppliedPromoCode } from "@/lib/api/referrals"
 import { createMonobankInvoice } from "@/lib/api/monobank"
 import { useCart } from "@/components/cart/CartContext"
 import { Badge } from "@/components/ui/badge"
@@ -59,6 +61,9 @@ export function CheckoutForm() {
   const [lookupError, setLookupError] = useState<string | null>(null)
   const [isLoadingCities, setIsLoadingCities] = useState(false)
   const [isLoadingWarehouses, setIsLoadingWarehouses] = useState(false)
+  const [appliedPromo, setAppliedPromo] = useState<AppliedPromoCode | null>(null)
+  const discountedTotal = applyPromoDiscount(totalPrice, appliedPromo)
+  const discountAmount = totalPrice - discountedTotal
   const hasReportedBeginCheckout = useRef(false)
   const previousDeliveryType = useRef<CheckoutDetails["deliveryType"] | null>(null)
   const previousPaymentMethod = useRef<CheckoutDetails["paymentMethod"] | null>(null)
@@ -215,6 +220,7 @@ export function CheckoutForm() {
           analyticsItems: items.map(({ product, quantity }) =>
             getEcommerceItem(product, quantity)
           ),
+          promoCode: appliedPromo?.code ?? null,
         }
       )
 
@@ -706,7 +712,7 @@ export function CheckoutForm() {
               </label>
             )}
           </div>
-          {shopConfig.payment.iban && paymentMethod === "Online" && <IbanPaymentDetails amount={totalPrice} />}
+          {shopConfig.payment.iban && paymentMethod === "Online" && <IbanPaymentDetails amount={discountedTotal} />}
         </section>
 
         <section className="rounded-2xl border border-border/85 bg-card p-5 sm:p-6 shadow-luxury" aria-labelledby="comment-title">
@@ -737,9 +743,25 @@ export function CheckoutForm() {
             </div>
           ))}
         </div>
-        <div className="mt-5 flex items-center justify-between border-t border-border pt-5 text-lg font-semibold">
+        <div className="mt-5 border-t border-border pt-5">
+          {/* Після створення замовлення сума вже зафіксована на backend — промокод не змінюємо. */}
+          <PromoCodeField applied={appliedPromo} onApply={setAppliedPromo} disabled={Boolean(createdMonobankOrder)} />
+        </div>
+        {discountAmount > 0 && (
+          <div className="mt-4 space-y-1.5 text-sm">
+            <div className="flex items-center justify-between text-muted-foreground">
+              <span>Товари</span>
+              <span>{formatPrice(totalPrice)}</span>
+            </div>
+            <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400">
+              <span>Знижка за промокодом (−{appliedPromo?.discountPercent}%)</span>
+              <span>−{formatPrice(discountAmount)}</span>
+            </div>
+          </div>
+        )}
+        <div className="mt-4 flex items-center justify-between border-t border-border pt-4 text-lg font-semibold">
           <span>Разом</span>
-          <span>{formatPrice(totalPrice)}</span>
+          <span>{formatPrice(discountedTotal)}</span>
         </div>
         <p className="mt-3 text-xs sm:text-sm text-muted-foreground">Доставка — за тарифами Нової Пошти, сплачується окремо.</p>
         <Button
