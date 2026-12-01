@@ -63,9 +63,9 @@ export function FloatingContactWidget() {
   }
 
   return (
-    <div
+       <div
       ref={containerRef}
-      className="fixed right-4 bottom-5 z-40 flex flex-col items-end sm:right-6 sm:bottom-6"
+      className="pointer-events-none fixed right-4 bottom-5 z-40 flex flex-col items-end sm:right-6 sm:bottom-6"
     >
       {/* Меню швидкого зв'язку в 1 тап (без форм і полів вводу) */}
       <div
@@ -153,7 +153,7 @@ export function FloatingContactWidget() {
       </div>
 
       {/* Обертка плавающей кнопки с живой пульсацией */}
-      <div className="relative flex items-center justify-center">
+            <div className="pointer-events-auto relative flex items-center justify-center">
         {/* Мощные расходящиеся золотые волны (видны четко в светлой и темной теме) */}
         {!isOpen && (
           <>

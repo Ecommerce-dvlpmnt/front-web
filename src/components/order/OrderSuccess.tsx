@@ -114,9 +114,17 @@ export function OrderSuccess() {
       </div>
 
       <div className="mt-10 rounded-2xl border border-[#D4AF37]/25 bg-card p-5 sm:p-7 shadow-luxury">
-        <div className="flex items-center justify-between gap-4 border-b border-border pb-5">
-          <span className="text-muted-foreground">Сума замовлення</span>
-          <strong className="text-xl">{formatPrice("totalPrice" in order ? order.totalPrice : order.total)}</strong>
+        <div className="border-b border-border pb-5">
+          {(order.discountAmount ?? 0) > 0 && (
+            <div className="mb-2 flex items-center justify-between gap-4 text-sm text-emerald-700 dark:text-emerald-400">
+              <span>Знижка за промокодом</span>
+              <span>−{formatPrice(order.discountAmount ?? 0)}</span>
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-muted-foreground">Сума замовлення</span>
+            <strong className="text-xl">{formatPrice("totalPrice" in order ? order.totalPrice : order.total)}</strong>
+          </div>
         </div>
 
         <div className="mt-5 flex items-start gap-3">
