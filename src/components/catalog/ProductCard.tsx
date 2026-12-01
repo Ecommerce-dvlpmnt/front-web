@@ -151,10 +151,10 @@ export function ProductCard({
           </Link>
         </h3>
 
-        {/* Выбор высоты: компактный скролл-ряд, не раздувает карточку в высоту */}
+                {/* Выбор высоты: все варианты видны, переносятся на новую строку */}
         {heightOptions.length > 1 && (
           <div className="mt-1.5 sm:mt-2">
-            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5" role="group" aria-label="Вибір висоти">
+            <div className="flex flex-wrap items-center gap-1 py-0.5" role="group" aria-label="Вибір висоти">
               {heightOptions.map((variant) => (
                 <button
                   key={variant.id}
@@ -162,7 +162,7 @@ export function ProductCard({
                   aria-pressed={variant.id === product.id}
                   aria-label={`Висота ${variant.height}${variant.stock <= 0 ? ", немає в наявності" : ""}`}
                   onClick={() => { setSelectedVariantId(variant.id); setIsAdded(false) }}
-                  className={`min-h-6 shrink-0 rounded-md sm:rounded-lg border px-1.5 sm:px-2 py-0.5 text-[10.5px] sm:text-[11.5px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  className={`min-h-6 shrink-0 whitespace-nowrap rounded-md sm:rounded-lg border px-1.5 sm:px-2 py-0.5 text-[10.5px] sm:text-[11.5px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                     variant.id === product.id
                       ? "border-gold bg-gold/15 font-semibold text-foreground"
                       : "border-border bg-muted/40 text-muted-foreground hover:border-gold/50 hover:text-foreground"
