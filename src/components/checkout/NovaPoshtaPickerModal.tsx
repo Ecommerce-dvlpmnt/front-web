@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic"
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
-import { X } from "lucide-react"
+import { MapPin, X } from "lucide-react"
 import type { NovaPoshtaWarehouse } from "./NovaPoshtaMap"
 
 const NovaPoshtaMap = dynamic(() => import("./NovaPoshtaMap"), {
@@ -224,9 +224,10 @@ export function NovaPoshtaPickerModal({
               </div>
               <button
                 type="button"
-                className="mt-3 w-full rounded-lg border border-border px-3 py-2 text-sm md:hidden"
+                className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#D4AF37]/60 bg-[#D4AF37]/15 px-3 py-2.5 text-sm font-semibold text-[#8C5E14] shadow-xs transition-colors hover:bg-[#D4AF37]/25 active:scale-98 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] dark:text-[#F3D078] md:hidden"
                 onClick={showMobileMap}
               >
+                <MapPin className="size-4" aria-hidden="true" />
                 Показати мапу
               </button>
             </div>

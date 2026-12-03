@@ -61,7 +61,7 @@ const lightBannerSlides: readonly HeroBannerSlide[] = [
   },
   {
     id: "light-led-garlands",
-    href: "/catalog/khvoyni-hirlyandy",
+    href: "/catalog/garlands",
     linkLabel: "Світлодіодні гірлянди для теплої атмосфери — обрати гірлянду",
     desktop: {
       src: "https://pub-430d07276bf946138889609f9e67054c.r2.dev/images/hero/H08-Hirliandy-Cream-1440x540%20(1).webp",
@@ -77,7 +77,7 @@ const lightBannerSlides: readonly HeroBannerSlide[] = [
 const darkBannerSlides: readonly HeroBannerSlide[] = [
   {
     id: "dark-molded-trees",
-    href: "/#catalog",
+    href: "/catalog/lyti-yalynky",
     linkLabel: "Литі ялинки для казкового затишку — обрати ялинку",
     desktop: {
       src: "https://pub-430d07276bf946138889609f9e67054c.r2.dev/images/hero/h01_lyti_yalynky_emerald_1440x540_2x.webp",
@@ -90,7 +90,7 @@ const darkBannerSlides: readonly HeroBannerSlide[] = [
   },
   {
     id: "dark-led-garlands",
-    href: "/catalog/khvoyni-hirlyandy",
+    href: "/catalog/garlands",
     linkLabel: "Світлодіодні гірлянди для теплої атмосфери — обрати гірлянду",
     desktop: {
       src: "https://pub-430d07276bf946138889609f9e67054c.r2.dev/images/hero/H03-Hirliandy-Emerald-1440x540.webp",
@@ -119,7 +119,7 @@ const darkBannerSlides: readonly HeroBannerSlide[] = [
     href: "/#catalog",
     linkLabel: "Святковий комплект та оксамитові кульки — зібрати комплект",
     desktop: {
-      src: "/images/hero/H06-Sviatkovyi-komplekt-Emerald-1440x540.webp",
+      src: "https://pub-430d07276bf946138889609f9e67054c.r2.dev/images/hero/H06-Sviatkovyi-komplekt-Emerald-1440x540%20(1)-%D0%BF%D1%80%D0%B5%D0%BE%D0%B1%D1%80%D0%B0%D0%B7%D0%BE%D0%B2%D0%B0%D0%BD%D0%BE-%D0%B8%D0%B7-svg.webp",
       alt: "Зберіть ідеальну ялинку під ключ — лита ялинка, гірлянда-роса та оксамитові кульки",
     },
     mobile: {

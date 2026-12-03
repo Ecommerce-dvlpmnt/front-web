@@ -308,56 +308,30 @@ function parseProduct(value: unknown): AdminProduct {
 }
 
 export async function createProduct(input: ProductInput): Promise<AdminProduct> {
-  try {
-    return parseProduct(
-      await adminApiFetch<unknown>("admin/products", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
-      })
-    )
-  } catch {
-    return parseProduct(
-      await apiFetch<unknown>("products", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
-      })
-    )
-  }
+  return parseProduct(
+    await adminApiFetch<unknown>("admin/products", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    })
+  )
 }
 
 export async function updateProduct(
   id: string,
   input: ProductInput
 ): Promise<AdminProduct> {
-  try {
-    return parseProduct(
-      await adminApiFetch<unknown>(`admin/products/${encodeURIComponent(id)}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
-      })
-    )
-  } catch {
-    return parseProduct(
-      await apiFetch<unknown>(`products/${encodeURIComponent(id)}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
-      })
-    )
-  }
+  return parseProduct(
+    await adminApiFetch<unknown>(`admin/products/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    })
+  )
 }
 
 export async function deleteProduct(id: string): Promise<void> {
-  try {
-    await adminApiFetch<unknown>(`admin/products/${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    })
-  } catch {
-    await apiFetch<unknown>(`products/${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    })
-  }
+  await adminApiFetch<unknown>(`admin/products/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  })
 }
