@@ -5,7 +5,7 @@ export interface ProductOptionModel {
   key: string
   search: string
   dimension: string | null
-  dimensionLabel: "Висота" | "Довжина" | "Розмір"
+  dimensionLabel: "Висота" | "Довжина" | "Розмір" | "Кількість"
   color: string | null
 }
 
@@ -74,12 +74,18 @@ export function getProductOptionModel(product: Pick<Product, "name" | "attribute
   const unit = "(?:сантиметр(?:ів|и|а)?|метр(?:ів|и|а)?|см|м)"
   const grid = new RegExp(`(?<![\\p{L}\\p{N}])\\d+(?:[.,]\\d+)?\\s*[×xх*]\\s*\\d+(?:[.,]\\d+)?\\s*${unit}(?![\\p{L}\\p{N}])`, "iu")
   const scalar = new RegExp(`(?<![\\p{L}\\p{N}])\\d+(?:[.,]\\d+)?\\s*${unit}(?![\\p{L}\\p{N}])`, "iu")
-  const match = product.name.match(grid) ?? product.name.match(scalar)
+  // Набори (наприклад, кулі по 12/24/40 шт) продаються окремими SKU однієї моделі.
+  const pieces = /(?<![\p{L}\p{N}])\d+\s*шт(?![\p{L}\p{N}])\.?/iu
+  const sizeMatch = product.name.match(grid) ?? product.name.match(scalar)
   const explicit = attribute(attributes, /^(?:довжина|розмір|висота|length|size|height)$/iu)
-  const rawDimension = match?.[0] ?? explicit?.match(grid)?.[0] ?? explicit?.match(scalar)?.[0]
+  const rawSize = sizeMatch?.[0] ?? explicit?.match(grid)?.[0] ?? explicit?.match(scalar)?.[0]
+  const piecesMatch = rawSize ? null : product.name.match(pieces)
+  const match = sizeMatch ?? piecesMatch
+  const rawDimension = rawSize ?? piecesMatch?.[0]
   if (!rawDimension && !color) return null
-  const dimension = rawDimension?.replace(/\s*[xх*×]\s*/iu, "×").replace(/\s*(?:сантиметр(?:ів|и|а)?|см)$/iu, " см").replace(/\s*(?:метр(?:ів|и|а)?|м)$/iu, " м").replace(/\s+/g, " ").trim() ?? null
-  const dimensionLabel = grid.test(rawDimension ?? "") ? "Розмір" : /гірлянд/iu.test(product.name) ? "Довжина" : "Розмір"
+  const dimension = piecesMatch ? `${piecesMatch[0].match(/\d+/)![0]} шт` :
+    rawDimension?.replace(/\s*[xх*×]\s*/iu, "×").replace(/\s*(?:сантиметр(?:ів|и|а)?|см)$/iu, " см").replace(/\s*(?:метр(?:ів|и|а)?|м)$/iu, " м").replace(/\s+/g, " ").trim() ?? null
+  const dimensionLabel = piecesMatch ? "Кількість" : grid.test(rawDimension ?? "") ? "Розмір" : /гірлянд/iu.test(product.name) ? "Довжина" : "Розмір"
 
   let base = product.name
   if (match) base = base.replace(match[0], " ")
@@ -87,7 +93,7 @@ export function getProductOptionModel(product: Pick<Product, "name" | "attribute
   if (led && /гірлянд/iu.test(product.name)) base = base.replace(led[0], " ")
   for (const item of colors) base = base.replace(item.pattern, " ")
   base = base.replace(/\sна\s+usb(?=\s|$)/iu, " usb")
-  const meters = rawDimension && !grid.test(rawDimension) ? Number(rawDimension.match(/[\d.,]+/)?.[0].replace(",", ".")) : 0
+  const meters = rawSize && !grid.test(rawSize) ? Number(rawSize.match(/[\d.,]+/)?.[0].replace(",", ".")) : 0
   const ledDensity = led && meters > 0 ? Number(led[1]) / meters : 0
   const baseKey = `${normalized(base)}${ledDensity > 0 ? ` led-per-meter-${ledDensity}` : ""}`
   const key = color && COLOR_SEPARATE_MODEL_KEYS.has(baseKey) ? `${baseKey} color-${normalized(color)}` : baseKey
