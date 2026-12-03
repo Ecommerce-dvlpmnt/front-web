@@ -227,7 +227,7 @@ Route Handler `src/app/feed.xml/route.ts` формирует RSS 2.0:
 - `g:id` — SKU, а при его отсутствии ID товара;
 - `g:title` и `g:description` XML-экранируются;
 - HTML-теги из описания удаляются перед записью в feed;
-- `g:link` строится из slug и `NEXT_PUBLIC_SITE_URL`;
+- `g:link` строится из slug и `SITE_ORIGIN` из `src/lib/config/site.ts`;
 - `g:image_link` строится из `mainImageUrl`, а относительная placeholder-ссылка преобразуется в абсолютную;
 - `g:availability` зависит от `stock > 0`;
 - цена форматируется с двумя знаками и валютой `UAH`;
@@ -237,7 +237,7 @@ Route Handler `src/app/feed.xml/route.ts` формирует RSS 2.0:
 
 ### 2.3. Риски блокировки или отклонения
 
-1. **Локальный домен в production.** Если `NEXT_PUBLIC_SITE_URL` не задан, feed, robots и sitemap используют `http://localhost:3000`. Такие ссылки неприемлемы для Merchant Center.
+1. **Домен сайта.** Feed, robots и sitemap берут домен из `SITE_ORIGIN` в `src/lib/config/site.ts`, а не из env. При смене домена его нужно обновить там.
 2. **Тестовые домены изображений.** В `src/lib/mock/products.ts` остались ссылки `images.unsplash.com`, а в `next.config.ts` разрешены `images.unsplash.com`, `picsum.photos` и `placehold.co`. Публичный каталог сейчас должен работать от backend, но эти источники нужно удалить или гарантированно исключить из production-данных.
 3. **Placeholder как товарная картинка.** Если backend не отдает `mainImageUrl`, feed публикует `/product-placeholder.svg`. Для Google это технически абсолютная ссылка после преобразования, но это не реальное изображение товара и может ухудшить качество/привести к отклонению позиции.
 4. **Текст-рыба.** В исходниках нет найденных вхождений `lorem`/`Lorem ipsum`, однако live-описания приходят из backend и отдельной выгрузкой не проверялись. Нужно проверить все активные товары в API.
@@ -271,7 +271,7 @@ Route Handler `src/app/feed.xml/route.ts` формирует RSS 2.0:
 - закрывает `/order/success`;
 - публикует ссылку на `/sitemap.xml`.
 
-Это соответствует назначению маршрутов. При этом URL sitemap также зависит от `NEXT_PUBLIC_SITE_URL` и при отсутствии переменной становится локальным.
+Это соответствует назначению маршрутов. URL sitemap строится из `SITE_ORIGIN` в `src/lib/config/site.ts`.
 
 #### Sitemap
 
@@ -345,9 +345,6 @@ Route Handler `src/app/feed.xml/route.ts` формирует RSS 2.0:
 # Серверный URL боевого .NET API
 API_URL=https://<production-backend>/api
 
-# Реальный HTTPS-домен фронтенда без localhost
-NEXT_PUBLIC_SITE_URL=https://<shop-domain>
-
 # GTM container, если аналитика подключается
 NEXT_PUBLIC_GTM_ID=GTM-XXXXXXX
 
@@ -357,8 +354,9 @@ NEXT_PUBLIC_SHOP_EMAIL=hello@example.com
 NEXT_PUBLIC_SHOP_TELEGRAM=https://t.me/<account>
 NEXT_PUBLIC_SHOP_HOURS=Пн–Пт: 09:00–19:00; Сб–Нд: 10:00–18:00
 
-# Реальные платежные реквизиты
+# Реальные платежные реквизиты (показываются в checkout, на «Оплата і доставка» и в оферте)
 NEXT_PUBLIC_IBAN_RECIPIENT=ФОП/ТОВ <полное юридическое название>
+NEXT_PUBLIC_IBAN_EDRPOU=<РНОКПП или ЄДРПОУ>
 NEXT_PUBLIC_IBAN=UA_______________________________
 
 # Реальный адрес возврата
@@ -383,7 +381,7 @@ NEXT_PUBLIC_RETURNS_ADDRESS=<город, адрес или согласован�
 
 ### 4.4. Перед отправкой feed в Merchant Center
 
-1. Задать `NEXT_PUBLIC_SITE_URL` реальным HTTPS-доменом на всех production environments.
+1. Проверить, что `SITE_ORIGIN` в `src/lib/config/site.ts` совпадает с боевым HTTPS-доменом.
 2. Открыть в браузере и через `curl`:
    - `/robots.txt`;
    - `/sitemap.xml`;
