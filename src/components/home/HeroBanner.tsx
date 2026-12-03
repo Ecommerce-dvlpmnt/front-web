@@ -48,7 +48,7 @@ const lightBannerSlides: readonly HeroBannerSlide[] = [
   },
   {
     id: "light-quality-decor",
-    href: "/#catalog",
+    href: "/catalog/yalynkovi-ihrashky",
     linkLabel: "Святковий декор та набори оксамитових кульок — перейти до каталогу",
     desktop: {
       src: "https://pub-430d07276bf946138889609f9e67054c.r2.dev/images/hero/H07-Yakisnyi-dekor-Cream-1440x540.webp",
