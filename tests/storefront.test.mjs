@@ -849,6 +849,27 @@ test("garland options keep the chosen length across colors and vice versa", () =
   assert.equal(getOptionColorBackground(product(8, { name: "Гірлянда Роса 3 м синій", attributes: '{"ColorHex":"#123ABC"}' })), "#123ABC")
 })
 
+test("ornament sets group 12, 24 and 40 pieces of one model into a quantity choice", () => {
+  const { getProductOptionModel, selectProductOptions } = sourceLoader()("@/features/product/variant-options")
+  const sets = [
+    product(1, { name: "Набір ялинкових червоних куль Оксамит 40 шт", categoryId: "balls" }),
+    product(2, { name: "Набір ялинкових червоних куль Оксамит 12 шт", categoryId: "balls" }),
+    product(3, { name: "Набір ялинкових червоних куль Оксамит 24 шт", categoryId: "balls" }),
+  ]
+  const others = [
+    product(4, { name: "Набір ялинкових смарагдових куль Оксамит 24 шт", categoryId: "balls" }),
+    product(5, { name: "Набір ялинкових куль Оксамит бежево-білий нюд 24 шт", categoryId: "balls" }),
+  ]
+  const model = getProductOptionModel(sets[0])
+  assert.equal(model.dimension, "40 шт")
+  assert.equal(model.dimensionLabel, "Кількість")
+  assert.equal(model.search, "Набір ялинкових червоних куль Оксамит")
+  assert.deepEqual(selectProductOptions(sets[0], [...sets.slice(1), ...others]).map(item => item.id), [sets[1].id, sets[2].id, sets[0].id])
+  const nude = getProductOptionModel(product(6, { name: "Набір ялинкових куль Оксамит бежево-білий нюд 12 шт" }))
+  assert.equal(nude.key, getProductOptionModel(others[1]).key)
+  assert.equal(getProductOptionModel(product(7, { name: "Різдвяний вінок зелений з литої хвої 40 см" })).dimensionLabel, "Розмір")
+})
+
 test("catalog preloads garland variants from one bounded Summary lookup", async () => {
   const base = product(1, { name: "Гірлянда Роса 3 м теплий білий", categoryId: "lights" })
   const sibling = product(2, { name: "Гірлянда Роса 5 м синій", categoryId: "lights" })
