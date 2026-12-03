@@ -11,6 +11,7 @@ import { getLastOrder, getOrderByPublicId } from "@/lib/api/orders"
 import { pushPurchase } from "@/lib/analytics/data-layer"
 import { getPurchaseItems, isEligibleOrder } from "@/lib/analytics/order-purchase"
 import { formatPrice } from "@/lib/formatters/price"
+import { trackPendingMetaPurchase } from "@/lib/analytics/meta-pixel"
 import { MonobankMark } from "./MonobankMark"
 
 const MAX_CHECKS = 6
@@ -53,6 +54,7 @@ export function PaymentResult() {
 
   useEffect(() => {
     if (!publicId || status?.orderPublicId !== publicId || status.paymentStatus !== "Paid" || !status.isPaid) return
+    trackPendingMetaPurchase(publicId)
     let active = true
     async function reportPaidPurchase() {
       try {

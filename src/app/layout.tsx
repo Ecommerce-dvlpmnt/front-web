@@ -9,6 +9,7 @@ import { FrostTexture } from "@/components/ambient/FrostTexture";
 import { WinterSnow } from "@/components/ambient/WinterSnow";
 import { SmoothScroll } from "@/components/ambient/SmoothScroll";
 import { GoogleTag } from "@/components/analytics/GoogleTag";
+import { MetaPixel } from "@/components/analytics/MetaPixel";
 import { CartProvider } from "@/components/cart/CartContext";
 import { ReferralCapture } from "@/components/referral/ReferralCapture";
 import { buildCategoryTree, getCategories } from "@/lib/api/categories";
@@ -60,6 +61,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body className="flex min-h-full flex-col" suppressHydrationWarning>
         <GoogleTag gtmId={process.env.NEXT_PUBLIC_GTM_ID} ga4Id={process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID} />
+        <MetaPixel pixelId={process.env.NEXT_PUBLIC_META_PIXEL_ID} />
         <Suspense fallback={null}>
           <ReferralCapture />
         </Suspense>

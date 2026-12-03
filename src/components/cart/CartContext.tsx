@@ -13,6 +13,7 @@ import {
   pushRemoveFromCart,
 } from "@/lib/analytics/data-layer"
 import { CART_STORAGE_KEY } from "@/lib/cart/constants"
+import { trackAddToCart } from "@/lib/analytics/meta-pixel"
 import type { Product } from "@/types/product"
 
 export interface CartItem {
@@ -104,6 +105,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     })
 
     pushAddToCart(product, addedQuantity)
+    trackAddToCart(product, addedQuantity)
   }
 
   function updateQuantity(productId: string, quantity: number) {
@@ -112,7 +114,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (item) {
       const nextQuantity = Math.max(0, Math.min(safeQuantity, item.product.stock))
       const delta = nextQuantity - item.quantity
-      if (delta > 0) pushAddToCart(item.product, delta)
+      if (delta > 0) {
+        pushAddToCart(item.product, delta)
+        trackAddToCart(item.product, delta)
+      }
       if (delta < 0) pushRemoveFromCart(item.product, -delta)
     }
 

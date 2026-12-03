@@ -30,6 +30,7 @@ import {
   pushBeginCheckout,
 } from "@/lib/analytics/data-layer"
 import { formatPrice } from "@/lib/formatters/price"
+import { savePendingMetaPurchase, trackInitiateCheckout, trackPurchase } from "@/lib/analytics/meta-pixel"
 import { cn } from "@/lib/utils"
 import { getWarehousesByCity } from "@/lib/api/novaposhta"
 import type { NovaPoshtaWarehouse } from "./NovaPoshtaMap"
@@ -191,6 +192,7 @@ export function CheckoutForm() {
       items.map(({ product, quantity }) => ({ product, quantity })),
       totalPrice
     )
+    trackInitiateCheckout(items, totalPrice)
   }, [isHydrated, items, totalPrice])
 
   async function handleSubmit(values: CheckoutDetails) {
@@ -224,12 +226,27 @@ export function CheckoutForm() {
         }
       )
 
+      const metaEventId = order.metaEventId?.trim() || `purchase_${order.id}`
+      const metaItems = order.items.map((item) => ({
+        id: String(item.productId),
+        quantity: item.quantity,
+        item_price: item.unitPrice,
+      }))
+
       if (values.paymentMethod === "Monobank") {
+        savePendingMetaPurchase({
+          metaEventId,
+          orderId: order.id,
+          publicId: order.publicId,
+          value: order.totalPrice,
+          items: metaItems,
+        })
         setCreatedMonobankOrder(order.publicId)
         await retryMonobankPayment(order.publicId)
         return
       }
 
+      trackPurchase({ eventId: metaEventId, orderId: order.id, value: order.totalPrice, items: metaItems })
       setIsLeavingCheckout(true)
       clearCart()
       clearCartStorage()

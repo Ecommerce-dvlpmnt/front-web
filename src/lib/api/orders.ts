@@ -3,6 +3,7 @@ import { z } from "zod"
 import type { EcommerceItem } from "@/lib/analytics/data-layer"
 import { CART_STORAGE_KEY } from "@/lib/cart/constants"
 import { getReferralCode, normalizeReferralCode } from "@/lib/referral/storage"
+import { getMetaAttribution } from "@/lib/analytics/meta-pixel"
 
 export const checkoutDetailsSchema = z.object({
   customerFirstName: z.string().trim().min(2, "Вкажіть ім’я").max(100),
@@ -42,6 +43,7 @@ export type CreateOrderInput = z.infer<typeof orderSchema>
 
 export interface BackendOrder {
   id: string
+  metaEventId?: string | null
   orderNumber: number
   publicId: string
   customerFirstName: string
@@ -98,6 +100,7 @@ export async function createOrder(
       customerComment: parsed.data.customerComment || null,
       referralCode,
       promoCode,
+      ...getMetaAttribution(),
     }),
   })
   const payload: unknown = await response.json().catch(() => null)
