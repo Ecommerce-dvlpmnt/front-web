@@ -2,6 +2,7 @@ import Link from "next/link"
 import { Building2, CheckCircle2, FileCheck2, Tag, Truck } from "lucide-react"
 
 import { InfoPage } from "@/components/content/InfoPage"
+import { hasSellerRequisites, SellerRequisites } from "@/features/checkout/SellerRequisites"
 import { pageMetadata } from "@/lib/seo/metadata"
 
 export const metadata = pageMetadata(
@@ -90,10 +91,13 @@ export default function TermsPage() {
           <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl border border-[#D4AF37]/35 bg-[#FBF6EB] text-[#8C5E14] dark:bg-[#162920] dark:text-[#F3D078]">
             <Building2 className="size-5" aria-hidden="true" />
           </div>
-          <div>
+          <div className="min-w-0 flex-1">
             <h2>Реквізити продавця та підтримка</h2>
-            <p className="mt-1.5 text-sm sm:text-base">
-              Актуальні платіжні реквізити надаються покупцеві під час оформлення замовлення, а зв’язатися з підтримкою магазину можна у розділі{" "}
+            <SellerRequisites className="mt-3" />
+            <p className="mt-3 text-sm sm:text-base">
+              {hasSellerRequisites()
+                ? "Призначення платежу з номером замовлення надається покупцеві під час оформлення замовлення, а зв’язатися з підтримкою магазину можна у розділі "
+                : "Актуальні платіжні реквізити надаються покупцеві під час оформлення замовлення, а зв’язатися з підтримкою магазину можна у розділі "}
               <Link
                 href="/contacts"
                 className="font-semibold text-[#8C5E14] underline underline-offset-4 outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-[#D4AF37]/60 dark:text-[#F3D078]"

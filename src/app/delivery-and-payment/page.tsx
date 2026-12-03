@@ -1,6 +1,7 @@
 import { CreditCard, PackageCheck, ShieldCheck, Truck } from "lucide-react"
 
 import { InfoPage } from "@/components/content/InfoPage"
+import { SellerRequisites } from "@/features/checkout/SellerRequisites"
 import { shopConfig } from "@/lib/config/shop"
 import { pageMetadata } from "@/lib/seo/metadata"
 
@@ -74,10 +75,12 @@ export default function DeliveryAndPaymentPage() {
           </li>
           {shopConfig.payment.iban && (
             <li>
-              <strong className="font-semibold text-foreground">Оплата за реквізитами IBAN</strong> — реквізити відображаються одразу після створення замовлення.
+              <strong className="font-semibold text-foreground">Оплата за реквізитами IBAN</strong> — переказ на рахунок продавця за реквізитами нижче. Призначення платежу з номером замовлення відображається одразу після створення замовлення.
             </li>
           )}
         </ul>
+
+        {shopConfig.payment.iban && <SellerRequisites className="mt-4" />}
 
         <p className="mt-4 rounded-2xl border border-border/70 bg-muted/40 px-4 py-3 text-xs leading-relaxed sm:text-sm dark:bg-[#0B1410]/70">
           Jingle Decor не додає прихованих комісій до вартості товарів; можливі платежі перевізника за переказ коштів або комісії банку відображаються окремо відповідно до їхніх тарифів.
