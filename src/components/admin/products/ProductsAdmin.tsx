@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { getProductGalleryImages, type ProductGalleryImage } from "@/features/product/product-utils"
 import { formatPrice } from "@/lib/formatters/price"
+import { isAdminProductSort, type AdminProductSort } from "@/features/admin/products/product-sort"
 import type { AdminProductPage } from "@/lib/api/admin/products"
 import type { Category } from "@/types/category"
 import type { AdminProduct } from "@/types/product"
@@ -41,6 +42,11 @@ type ColumnKey = (typeof COLUMNS)[number]["key"]
 type ColumnWidths = Record<ColumnKey, number>
 const DEFAULT_WIDTHS = Object.fromEntries(COLUMNS.map((column) => [column.key, column.width])) as ColumnWidths
 const WIDTH_STORAGE_KEY = "admin-products-column-widths-v1"
+const SORT_OPTIONS: { value: AdminProductSort; label: string }[] = [
+  { value: "date_desc", label: "Спочатку нові" },
+  { value: "price_asc", label: "Спочатку дешевші" },
+  { value: "price_desc", label: "Спочатку дорожчі" },
+]
 
 function getErrorMessage(payload: unknown) {
   if (!payload || typeof payload !== "object") return "Не вдалося виконати операцію. Спробуйте ще раз."
@@ -71,6 +77,7 @@ export function ProductsAdmin({ initialPage, initialError = null, categories, su
   const [search, setSearch] = useState("")
   const [categoryFilter, setCategoryFilter] = useState("")
   const [supplierFilter, setSupplierFilter] = useState("")
+  const [sortBy, setSortBy] = useState<AdminProductSort>("date_desc")
   const [pageNumber, setPageNumber] = useState(1)
   const [pageSize, setPageSize] = useState(25)
   const [reloadKey, setReloadKey] = useState(0)
@@ -102,13 +109,13 @@ export function ProductsAdmin({ initialPage, initialError = null, categories, su
   }, [query])
 
   useEffect(() => {
-    const fetchKey = JSON.stringify([categoryFilter, pageNumber, pageSize, search, supplierFilter, reloadKey])
+    const fetchKey = JSON.stringify([categoryFilter, pageNumber, pageSize, search, sortBy, supplierFilter, reloadKey])
     if (lastFetchKey.current === null) { lastFetchKey.current = fetchKey; return }
     if (query.trim() !== search) return
     if (lastFetchKey.current === fetchKey) return
     lastFetchKey.current = fetchKey
     const controller = new AbortController()
-    const params = new URLSearchParams({ onlyActive: "false", pageNumber: String(pageNumber), pageSize: String(pageSize) })
+    const params = new URLSearchParams({ onlyActive: "false", pageNumber: String(pageNumber), pageSize: String(pageSize), sortBy })
     if (search) params.set("search", search)
     if (categoryFilter) params.set("categoryId", categoryFilter)
     if (supplierFilter) params.set("supplierId", supplierFilter)
@@ -132,7 +139,7 @@ export function ProductsAdmin({ initialPage, initialError = null, categories, su
       }
     })()
     return () => controller.abort()
-  }, [categoryFilter, pageNumber, pageSize, query, reloadKey, search, supplierFilter])
+  }, [categoryFilter, pageNumber, pageSize, query, reloadKey, search, sortBy, supplierFilter])
 
   useEffect(() => {
     if (!isFormOpen) return
@@ -217,10 +224,11 @@ export function ProductsAdmin({ initialPage, initialError = null, categories, su
         <div className="rounded-xl border border-border bg-card p-4"><p className="flex items-center gap-2 text-sm text-muted-foreground"><Boxes className="size-4" />Мало на сторінці</p><p className="mt-2 text-2xl font-semibold">{lowStockOnPage}</p></div>
       </div>
 
-      <div className="grid gap-3 rounded-xl border border-border bg-card p-4 lg:grid-cols-[minmax(0,1fr)_220px_220px]">
-        <div className="relative"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Пошук за назвою або SKU..." aria-label="Пошук товарів за назвою або SKU" className="pl-9" /></div>
+      <div className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_200px_200px_200px]">
+        <div className="relative sm:col-span-2 lg:col-span-1"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Пошук за назвою або SKU..." aria-label="Пошук товарів за назвою або SKU" className="pl-9" /></div>
         <select value={categoryFilter} onChange={(event) => { setCategoryFilter(event.target.value); setPageNumber(1) }} className="h-9 rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Фільтр товарів за категорією"><option value="">Усі категорії</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select>
         <select value={supplierFilter} onChange={(event) => { setSupplierFilter(event.target.value); setPageNumber(1) }} className="h-9 rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Фільтр товарів за постачальником"><option value="">Усі постачальники</option>{suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}</select>
+        <select value={sortBy} onChange={(event) => { if (isAdminProductSort(event.target.value)) { setSortBy(event.target.value); setPageNumber(1) } }} className="h-9 rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring sm:col-span-2 lg:col-span-1" aria-label="Сортування товарів">{SORT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
       </div>
 
       {(operationError || statusMessage) && <p role={operationError ? "alert" : "status"} className={operationError ? "rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive" : "rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300"}>{operationError ?? statusMessage}</p>}

@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic"
 
 export default async function AdminProductsPage() {
   const [productResult, categories, suppliers] = await Promise.all([
-    getAdminProductsPage({ onlyActive: false, pageSize: 25, pageNumber: 1 }).then((page) => ({ page, error: null })).catch((error) => {
+    getAdminProductsPage({ onlyActive: false, pageSize: 25, pageNumber: 1, sortBy: "date_desc" }).then((page) => ({ page, error: null })).catch((error) => {
       console.error("Failed to load products in admin:", error)
       return { page: { items: [], totalCount: 0, pageNumber: 1, pageSize: 25, totalPages: 0 }, error: "Не вдалося завантажити товари. Спробуйте оновити сторінку." }
     }),

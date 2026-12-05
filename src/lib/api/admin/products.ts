@@ -1,6 +1,7 @@
 import { ApiError, apiFetch } from "@/lib/api/client"
 import { adminApiFetch } from "@/lib/api/admin/auth"
 import { mapProductFlags, type ProductFlagsDto } from "@/lib/api/product-flags"
+import type { AdminProductSort } from "@/features/admin/products/product-sort"
 import type {
   AdminProduct,
   ProductImage,
@@ -39,6 +40,7 @@ export interface GetAdminProductsOptions {
   categoryId?: string
   supplierId?: string
   search?: string
+  sortBy?: AdminProductSort
   onlyActive?: boolean
   pageSize?: number
   pageNumber?: number
@@ -221,6 +223,7 @@ async function getProductsPage(
 
   const search = options.search?.trim()
   if (search) query.set("Search", search)
+  if (options.sortBy) query.set("SortBy", options.sortBy)
 
   const payload = await adminApiFetch<unknown>(
     `admin/products?${query.toString()}`,
