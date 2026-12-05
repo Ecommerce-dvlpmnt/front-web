@@ -182,7 +182,7 @@ test("admin products load only the requested server page with search and filters
       return { items: [item], totalCount: 487, pageNumber: 3, pageSize: 25, totalPages: 20 }
     } },
   } })
-  const page = await load("@/lib/api/admin/products").getAdminProductsPage({ pageNumber: 3, pageSize: 25, search: "TREE", categoryId: "category-1", supplierId: "supplier-1", onlyActive: false })
+  const page = await load("@/lib/api/admin/products").getAdminProductsPage({ pageNumber: 3, pageSize: 25, search: "TREE", categoryId: "category-1", supplierId: "supplier-1", sortBy: "price_desc", onlyActive: false })
   assert.equal(paths.length, 1)
   const params = new URL(`https://api.test/${paths[0]}`).searchParams
   assert.equal(params.get("PageNumber"), "3")
@@ -190,6 +190,7 @@ test("admin products load only the requested server page with search and filters
   assert.equal(params.get("Search"), "TREE")
   assert.equal(params.get("CategoryId"), "category-1")
   assert.equal(params.get("SupplierId"), "supplier-1")
+  assert.equal(params.get("SortBy"), "price_desc")
   assert.equal(page.totalCount, 487)
   assert.equal(page.items.length, 1)
   assert.equal(page.items[0].showOnHomepage, true)
