@@ -4,6 +4,7 @@ import {
   createProduct,
   getAdminProductsPage,
 } from "@/lib/api/admin/products"
+import { isAdminProductSort } from "@/features/admin/products/product-sort"
 import { apiErrorResponse } from "@/lib/api/admin/route-error"
 import {
   productSchema,
@@ -16,6 +17,7 @@ export async function GET(request: Request) {
     const onlyActive = params.get("onlyActive") === "true"
     const pageSizeValue = Number(params.get("pageSize"))
     const pageNumberValue = Number(params.get("pageNumber"))
+    const sortBy = params.get("sortBy")
 
     return Response.json(
       await getAdminProductsPage({
@@ -23,6 +25,7 @@ export async function GET(request: Request) {
         categoryId: params.get("categoryId") || undefined,
         supplierId: params.get("supplierId") || undefined,
         search: params.get("search") || undefined,
+        sortBy: isAdminProductSort(sortBy) ? sortBy : undefined,
         pageSize:
           Number.isInteger(pageSizeValue) && pageSizeValue > 0
             ? pageSizeValue
