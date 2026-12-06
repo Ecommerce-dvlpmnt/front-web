@@ -5,8 +5,12 @@ import Image from "next/image"
 import Link from "next/link"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 
+import { shopConfig } from "@/lib/config/shop"
+
 interface HeroBannerSlide {
   id: string
+  /** Слайд рекламує ялинки — показуємо лише коли shopConfig.seasonal.showTrees увімкнено */
+  trees?: boolean
   href: string
   linkLabel: string
   desktop: {
@@ -77,6 +81,7 @@ const lightBannerSlides: readonly HeroBannerSlide[] = [
 const darkBannerSlides: readonly HeroBannerSlide[] = [
   {
     id: "dark-molded-trees",
+    trees: true,
     href: "/catalog/lyti-yalynky",
     linkLabel: "Литі ялинки для казкового затишку — обрати ялинку",
     desktop: {
@@ -279,14 +284,18 @@ function ThemeBannerCarousel({ slides, variant }: ThemeBannerCarouselProps) {
   )
 }
 
+function visibleSlides(slides: readonly HeroBannerSlide[]) {
+  return shopConfig.seasonal.showTrees ? slides : slides.filter((slide) => !slide.trees)
+}
+
 export function HeroBanner() {
   return (
     <section
       className="group/slider relative z-40 isolate mx-auto max-w-md overflow-hidden rounded-3xl border border-[#D4AF37]/30 bg-[#F6F1E7] shadow-luxury transition-colors duration-300 sm:max-w-none dark:border-[#D4AF37]/25 dark:bg-[#0B1511]"
       aria-label="Головний банер"
     >
-      <ThemeBannerCarousel slides={lightBannerSlides} variant="light" />
-      <ThemeBannerCarousel slides={darkBannerSlides} variant="dark" />
+      <ThemeBannerCarousel slides={visibleSlides(lightBannerSlides)} variant="light" />
+      <ThemeBannerCarousel slides={visibleSlides(darkBannerSlides)} variant="dark" />
     </section>
   )
 }
