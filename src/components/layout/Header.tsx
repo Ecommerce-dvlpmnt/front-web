@@ -36,6 +36,7 @@ export function Header({ categories = [] }: HeaderProps) {
   // 2. Різдвяні вінки
   // 3. Хвойні гірлянди
   const treeCategories = getTreeCategories(categories ?? [])
+  const showTrees = shopConfig.seasonal.showTrees
 
   const wreathsCategory = (categories ?? []).find((c) =>
     c.slug === "rizdvyani-vinky" || c.name.toLowerCase().includes("вінк")
@@ -104,6 +105,7 @@ export function Header({ categories = [] }: HeaderProps) {
             aria-label="Категорії"
           >
             {/* 1. Ялинки (з випадаючим меню підкатегорій при наведенні) */}
+            {showTrees && (
             <div className="relative group py-2">
               <Link
                 href={getCatalogHref({ categorySlug: ALL_TREES_SLUG })}
@@ -143,6 +145,7 @@ export function Header({ categories = [] }: HeaderProps) {
                 </div>
               )}
             </div>
+            )}
 
             {/* 2. Різдвяні вінки */}
             <Link
@@ -209,6 +212,7 @@ export function Header({ categories = [] }: HeaderProps) {
             aria-label="Мобільна навігація"
           >
             {/* Ялинки */}
+            {showTrees && (
             <div className="flex flex-col">
               <Link
                 href={getCatalogHref({ categorySlug: ALL_TREES_SLUG })}
@@ -236,6 +240,7 @@ export function Header({ categories = [] }: HeaderProps) {
                 </div>
               )}
             </div>
+            )}
 
             {/* Різдвяні вінки */}
             <Link
