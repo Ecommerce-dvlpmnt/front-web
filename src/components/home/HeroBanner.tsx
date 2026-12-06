@@ -63,19 +63,6 @@ const lightBannerSlides: readonly HeroBannerSlide[] = [
       alt: "Набори оксамитових ялинкових кульок у подарунковій коробці",
     },
   },
-  {
-    id: "light-led-garlands",
-    href: "/catalog/garlands",
-    linkLabel: "Світлодіодні гірлянди для теплої атмосфери — обрати гірлянду",
-    desktop: {
-      src: "https://pub-430d07276bf946138889609f9e67054c.r2.dev/images/hero/H08-Hirliandy-Cream-1440x540%20(1).webp",
-      alt: "Світлодіодні гірлянди для теплої атмосфери — роса, штори та вогники",
-    },
-    mobile: {
-      src: "https://pub-430d07276bf946138889609f9e67054c.r2.dev/images/hero/M04-Hirliandy-Emerald-430x680.webp",
-      alt: "Світлодіодні гірлянди для теплої атмосфери — роса, штори та вогники",
-    },
-  },
 ]
 
 const darkBannerSlides: readonly HeroBannerSlide[] = [
@@ -121,6 +108,7 @@ const darkBannerSlides: readonly HeroBannerSlide[] = [
   },
   {
     id: "dark-complete-set",
+    trees: true,
     href: "/#catalog",
     linkLabel: "Святковий комплект та оксамитові кульки — зібрати комплект",
     desktop: {
