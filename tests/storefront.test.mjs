@@ -74,9 +74,10 @@ test("all trees includes only tree branches and keeps the category on later page
 
 test("admin product create and update send an explicit image array to the backend", async () => {
   const calls = []
+  const tags = []
   const load = sourceLoader({
     overrides: {
-      "next/cache": { revalidatePath() {} },
+      "next/cache": { revalidatePath() {}, revalidateTag: (...args) => tags.push(args) },
       "@/lib/api/admin/products": {
         createProduct: async (input) => { calls.push({ method: "POST", input }); return { id: "new" } },
         updateProduct: async (id, input) => { calls.push({ method: "PUT", id, input }); return { id } },
@@ -99,12 +100,71 @@ test("admin product create and update send an explicit image array to the backen
   }), { params: Promise.resolve({ id: "p-1" }) })
 
   assert.equal(create.status, 201)
-  assert.equal(update.status, 200)
+  // Без поля галереї бекенд очистив би фото, тому запит відхиляється до бекенда.
+  assert.equal(update.status, 400)
   assert.equal(updateWithImage.status, 200)
   assert.deepEqual(calls.map(({ method, input }) => ({ method, images: input.images })), [
-    { method: "POST", images: [] }, { method: "PUT", images: [] },
+    { method: "POST", images: [] },
     { method: "PUT", images: [{ url: "https://shop.test/tree.jpg", alt: "Ялинка", sortOrder: 0 }] },
   ])
+  // Storefront catalog pages are expired together after each successful save.
+  assert.deepEqual(tags, [["products", { expire: 0 }], ["products", { expire: 0 }]])
+})
+
+test("saving a product does not delete its gallery photos", async () => {
+  const calls = []
+  const load = sourceLoader({
+    overrides: {
+      "next/cache": { revalidatePath() {}, revalidateTag() {} },
+      "@/lib/api/admin/products": {
+        updateProduct: async (id, input) => { calls.push({ id, input }); return { id } },
+      },
+    },
+  })
+  const put = (body) => load("@/app/api/admin/products/[id]/route").PUT(
+    new Request("https://shop.test/api/admin/products/p-1", { method: "PUT", body: JSON.stringify(body) }),
+    { params: Promise.resolve({ id: "p-1" }) },
+  )
+  const product = {
+    categoryId: "category-1", supplierId: "supplier-1", name: "Набір куль", slug: "nabir-kul",
+    sku: "BALL-6", description: "Опис", attributes: null, price: 500, dropPrice: 300,
+    stock: 3, isActive: true, mainImageUrl: "https://cdn.test/main.jpg", metaTitle: "", metaDescription: "",
+  }
+  const images = Array.from({ length: 6 }, (_, index) => ({
+    url: `https://cdn.test/photo-${index + 1}.jpg`,
+    alt: index % 2 ? null : `Фото ${index + 1}`,
+    sortOrder: index,
+  }))
+
+  // Контракт бекенда (`images`) проходить без змін: url, alt, sortOrder.
+  const saved = await put({ ...product, images })
+  assert.equal(saved.status, 200)
+  assert.equal(calls.length, 1)
+  assert.deepEqual(calls[0].input.images, images)
+  assert.equal(calls[0].input.mainImageUrl, "https://cdn.test/main.jpg")
+
+  // Поле форми адмінки (`additionalImages`) дає той самий payload.
+  const savedFromForm = await put({ ...product, additionalImages: images.map((image) => ({ ...image, alt: image.alt ?? "" })) })
+  assert.equal(savedFromForm.status, 200)
+  assert.deepEqual(calls[1].input.images, images)
+
+  // Невалідні images — 400, і на бекенд нічого не йде.
+  for (const invalid of [
+    "not-an-array",
+    [{ url: "ftp://cdn.test/a.jpg", alt: null, sortOrder: 0 }],
+    [{ url: "", alt: null, sortOrder: 0 }],
+    [{ url: "https://cdn.test/a.jpg", alt: null, sortOrder: -1 }],
+    [{ url: "https://cdn.test/a.jpg", alt: null }],
+  ]) {
+    const response = await put({ ...product, images: invalid })
+    assert.equal(response.status, 400, JSON.stringify(invalid))
+  }
+  assert.equal((await put({ ...product, images, additionalImages: [] })).status, 400)
+  assert.equal(calls.length, 2)
+
+  // Явне очищення галереї залишається можливим.
+  assert.equal((await put({ ...product, images: [] })).status, 200)
+  assert.deepEqual(calls[2].input.images, [])
 })
 
 test("next/image uses direct CDN URLs when optimization is disabled", () => {
@@ -211,6 +271,27 @@ test("rejects repeated pages and incomplete catalog totals", async () => {
     const load = sourceLoader({ fetch: async () => Response.json(payload) })
     await assert.rejects(load("@/lib/api/products").getProducts(), /repeated|incomplete/)
   }
+})
+
+test("stale cached page mixed with a fresh page is reloaded without cache", async () => {
+  // Cached page 1 was taken before an admin removed p-0; page 2 is fresh, so
+  // p-2 moved onto page 1 and the cached pages disagree.
+  const before = [product(0), product(1), product(2), product(3)]
+  const after = before.slice(1)
+  const calls = []
+  const load = sourceLoader({ fetch: async (url, init) => {
+    const pageNumber = Number(new URL(url).searchParams.get("PageNumber"))
+    const fresh = init.cache === "no-store"
+    calls.push({ pageNumber, fresh })
+    const items = fresh || pageNumber > 1 ? after : before
+    return Response.json({
+      items: items.slice((pageNumber - 1) * 2, pageNumber * 2),
+      totalCount: items.length, pageSize: 2, totalPages: Math.ceil(items.length / 2),
+    })
+  } })
+  const products = await load("@/lib/api/products").getProducts({ pageSize: 2 })
+  assert.deepEqual(products.map(p => p.id), ["p-1", "p-2", "p-3"])
+  assert.deepEqual(calls.filter(call => call.fresh).map(call => call.pageNumber), [1, 2])
 })
 
 test("a failed later page does not publish a partial feed", async () => {

@@ -1,4 +1,4 @@
-import { revalidatePath } from "next/cache"
+import { revalidatePath, revalidateTag } from "next/cache"
 
 import {
   deleteProduct,
@@ -7,7 +7,7 @@ import {
 } from "@/lib/api/admin/products"
 import { apiErrorResponse } from "@/lib/api/admin/route-error"
 import {
-  productSchema,
+  productRequestSchema,
   toProductInput,
 } from "@/features/admin/products/product-schema"
 
@@ -44,7 +44,7 @@ export async function PUT(
 ) {
   try {
     const { id } = await params
-    const parsed = productSchema.safeParse(await request.json())
+    const parsed = productRequestSchema.safeParse(await request.json())
 
     if (!parsed.success) {
       return Response.json(
@@ -60,6 +60,8 @@ export async function PUT(
 
     const product = await updateProduct(id, toProductInput(parsed.data))
     revalidatePath("/admin/products")
+    // Expire every storefront catalog page together so they never mix.
+    revalidateTag("products", { expire: 0 })
 
     return Response.json(product)
   } catch (error) {
@@ -75,6 +77,8 @@ export async function DELETE(
     const { id } = await params
     await deleteProduct(id)
     revalidatePath("/admin/products")
+    // Expire every storefront catalog page together so they never mix.
+    revalidateTag("products", { expire: 0 })
 
     return Response.json({ success: true })
   } catch (error) {

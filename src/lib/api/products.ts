@@ -125,8 +125,13 @@ function isProductPageDto(value: unknown): value is ProductPageDto {
   return Array.isArray(items) && items.every(isProductDto)
 }
 
+// Thrown when cached catalog pages disagree with each other (for example after
+// an admin removed a product and only some page URLs have been revalidated).
+class CatalogConsistencyError extends Error {}
+
 async function fetchProductsPage(
-  options: GetProductsOptions & { pageNumber: number }
+  options: GetProductsOptions & { pageNumber: number },
+  fresh = false
 ): Promise<ProductPageDto> {
   const query = new URLSearchParams({
     OnlyActive: "true",
@@ -155,7 +160,7 @@ async function fetchProductsPage(
 
   const payload = await apiFetch<unknown>(
     `products?${query.toString()}`,
-    productFetchOptions
+    fresh ? { cache: "no-store" } : productFetchOptions
   )
 
   if (Array.isArray(payload)) {
@@ -302,18 +307,33 @@ export async function getHeroProductCandidates(categoryId: string): Promise<Prod
 export async function getProducts(
   options: GetProductsOptions = {}
 ): Promise<Product[]> {
+  try {
+    return await loadAllProducts(options, false)
+  } catch (error) {
+    if (!(error instanceof CatalogConsistencyError)) throw error
+    // Each page URL is cached separately, so a stale page 1 can be combined
+    // with a fresh page 2. Reload every page bypassing the cache once.
+    console.warn(`[products] ${error.message}; retrying without cache`)
+    return loadAllProducts(options, true)
+  }
+}
+
+async function loadAllProducts(
+  options: GetProductsOptions,
+  fresh: boolean
+): Promise<Product[]> {
   const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE
   const firstPage = await fetchProductsPage({
     ...options,
     pageNumber: 1,
     pageSize,
-  })
+  }, fresh)
   const products = [...firstPage.items]
   const seen = new Set(products.map((product) => product.id))
   const appendPage = (page: ProductPageDto) => {
     const newItems = page.items.filter((product) => !seen.has(product.id))
     if (page.items.length > 0 && newItems.length === 0) {
-      throw new Error("Backend repeated a products page; refusing a truncated catalog")
+      throw new CatalogConsistencyError("Backend repeated a products page; refusing a truncated catalog")
     }
     for (const product of newItems) seen.add(product.id)
     products.push(...newItems)
@@ -324,19 +344,19 @@ export async function getProducts(
     for (let start = 2; start <= firstPage.totalPages; start += 4) {
       const pages = await Promise.all(
         Array.from({ length: Math.min(4, firstPage.totalPages - start + 1) }, (_, index) =>
-          fetchProductsPage({ ...options, pageNumber: start + index, pageSize })
+          fetchProductsPage({ ...options, pageNumber: start + index, pageSize }, fresh)
         )
       )
       for (const page of pages) appendPage(page)
     }
     if (firstPage.totalCount !== undefined && products.length !== firstPage.totalCount) {
-      throw new Error("Backend returned an incomplete products catalog")
+      throw new CatalogConsistencyError("Backend returned an incomplete products catalog")
     }
   } else if (firstPage.items.length > 0) {
     // Older API deployments may omit totals. Continue until an empty page,
     // rather than treating their first (possibly capped) page as the catalog.
     for (let pageNumber = 2; ; pageNumber += 1) {
-      const page = await fetchProductsPage({ ...options, pageNumber, pageSize })
+      const page = await fetchProductsPage({ ...options, pageNumber, pageSize }, fresh)
       if (page.items.length === 0) break
       appendPage(page)
     }
