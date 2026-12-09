@@ -7,7 +7,7 @@ import {
 import { isAdminProductSort } from "@/features/admin/products/product-sort"
 import { apiErrorResponse } from "@/lib/api/admin/route-error"
 import {
-  productSchema,
+  productRequestSchema,
   toProductInput,
 } from "@/features/admin/products/product-schema"
 
@@ -43,7 +43,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const parsed = productSchema.safeParse(await request.json())
+    const parsed = productRequestSchema.safeParse(await request.json())
 
     if (!parsed.success) {
       return Response.json(

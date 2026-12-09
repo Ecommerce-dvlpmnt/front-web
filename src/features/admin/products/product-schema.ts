@@ -34,6 +34,22 @@ const imageUrl = z.string().trim().refine(
   "Вкажіть коректне посилання на зображення"
 )
 
+const imageAlt = z.string().trim().max(255, "Alt-текст занадто довгий")
+
+const productImageSchema = z.object({
+  url: imageUrl,
+  alt: imageAlt,
+  sortOrder: z.number().int().min(0),
+})
+
+// Контракт бекенда: images[] = { url, alt, sortOrder }. Порожній url тут —
+// помилка, а не «пропустити фото», бо інакше фото тихо зникне з галереї.
+const apiProductImageSchema = z.object({
+  url: imageUrl.refine((value) => value.length > 0, "Вкажіть посилання на зображення"),
+  alt: imageAlt.nullish().transform((value) => value ?? ""),
+  sortOrder: z.number().int().min(0),
+})
+
 export const productSchema = z.object({
   categoryId: z.string().trim().min(1, "Оберіть категорію"),
   supplierId: z.string().trim().min(1, "Оберіть постачальника"),
@@ -62,13 +78,7 @@ export const productSchema = z.object({
   weightKg: optionalNumber("Вага не може бути від’ємною", 0),
   isActive: z.boolean(),
   mainImageUrl: imageUrl,
-  additionalImages: z.array(
-    z.object({
-      url: imageUrl,
-      alt: z.string().trim().max(255, "Alt-текст занадто довгий"),
-      sortOrder: z.number().int().min(0),
-    })
-  ).default([]),
+  additionalImages: z.array(productImageSchema).default([]),
   metaTitle: z.string().trim().max(255, "Meta title занадто довгий"),
   metaDescription: z
     .string()
@@ -78,6 +88,40 @@ export const productSchema = z.object({
 
 export type ProductFormValues = z.infer<typeof productSchema>
 export type ProductFormInput = z.input<typeof productSchema>
+
+/**
+ * Схема тіла POST/PUT /api/admin/products. Приймає галерею як `images`
+ * (контракт бекенда) або як `additionalImages` (поле форми адмінки).
+ * Бекенд трактує відсутній/порожній масив як «очистити галерею», тому
+ * запит без жодного з цих полів відхиляється, а не перетворюється на `[]`.
+ */
+export const productRequestSchema = productSchema
+  .omit({ additionalImages: true })
+  .extend({
+    images: z.array(apiProductImageSchema).optional(),
+    additionalImages: z.array(productImageSchema).optional(),
+  })
+  .superRefine((value, context) => {
+    if (value.images === undefined && value.additionalImages === undefined) {
+      context.addIssue({
+        code: "custom",
+        path: ["images"],
+        message: "Передайте images (порожній масив — щоб явно очистити галерею)",
+      })
+    }
+
+    if (value.images !== undefined && value.additionalImages !== undefined) {
+      context.addIssue({
+        code: "custom",
+        path: ["images"],
+        message: "Передайте лише одне з полів: images або additionalImages",
+      })
+    }
+  })
+  .transform(({ images, additionalImages, ...rest }): ProductFormValues => ({
+    ...rest,
+    additionalImages: images ?? additionalImages ?? [],
+  }))
 
 export function toProductInput(values: ProductFormValues): ProductInput {
   return {

@@ -7,7 +7,7 @@ import {
 } from "@/lib/api/admin/products"
 import { apiErrorResponse } from "@/lib/api/admin/route-error"
 import {
-  productSchema,
+  productRequestSchema,
   toProductInput,
 } from "@/features/admin/products/product-schema"
 
@@ -44,7 +44,7 @@ export async function PUT(
 ) {
   try {
     const { id } = await params
-    const parsed = productSchema.safeParse(await request.json())
+    const parsed = productRequestSchema.safeParse(await request.json())
 
     if (!parsed.success) {
       return Response.json(

@@ -85,6 +85,7 @@ export function ProductsAdmin({ initialPage, initialError = null, categories, su
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingProduct, setEditingProduct] = useState<AdminProduct | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [openingId, setOpeningId] = useState<string | null>(null)
   const [operationError, setOperationError] = useState<string | null>(initialError)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
   const [lightbox, setLightbox] = useState<{ images: ProductGalleryImage[]; index: number } | null>(null)
@@ -187,7 +188,26 @@ export function ProductsAdmin({ initialPage, initialError = null, categories, su
   }
 
   function openCreateForm() { setEditingProduct(null); setOperationError(null); setStatusMessage(null); setIsFormOpen(true) }
-  function openEditForm(product: AdminProduct) { setEditingProduct(product); setOperationError(null); setStatusMessage(null); setIsFormOpen(true) }
+  // Форма редагування відправляє галерею цілком, тому беремо повний товар,
+  // а не рядок зі списку: інакше збереження без змін може стерти фото.
+  async function openEditForm(product: AdminProduct) {
+    setOperationError(null)
+    setStatusMessage(null)
+    setOpeningId(product.id)
+    try {
+      const response = await fetch(`/api/admin/products/${encodeURIComponent(product.id)}`, { cache: "no-store" })
+      const payload: unknown = await response.json().catch(() => null)
+      if (!response.ok || !payload || typeof payload !== "object") {
+        throw new Error((payload as { detail?: string } | null)?.detail || "Не вдалося завантажити товар для редагування")
+      }
+      setEditingProduct(payload as AdminProduct)
+      setIsFormOpen(true)
+    } catch (error) {
+      setOperationError(error instanceof Error ? error.message : "Не вдалося завантажити товар для редагування")
+    } finally {
+      setOpeningId(null)
+    }
+  }
   function closeForm() { setIsFormOpen(false); setEditingProduct(null) }
   function handleSaved() {
     setStatusMessage(editingProduct ? "Дані товару оновлено." : "Товар додано.")
@@ -260,7 +280,7 @@ export function ProductsAdmin({ initialPage, initialError = null, categories, su
                   <td className={`truncate px-3 py-3 font-medium ${margin >= 0 ? "text-emerald-700 dark:text-emerald-300" : "text-destructive"}`}>{formatPrice(margin)}</td>
                   <td className={`px-3 py-3 ${product.stock <= 5 ? "font-medium text-amber-700 dark:text-amber-300" : ""}`}>{product.stock}</td>
                   <td className="px-3 py-3"><Badge variant={product.isActive ? "secondary" : "outline"}>{product.isActive ? "Активний" : "Неактивний"}</Badge></td>
-                  <td className="px-2 py-3"><div className="flex justify-end gap-1"><Button type="button" variant="ghost" size="icon" aria-label={`Редагувати ${product.name}`} onClick={() => openEditForm(product)}><Pencil className="size-4" /></Button><Button type="button" variant="ghost" size="icon" aria-label={`Видалити ${product.name}`} disabled={deletingId === product.id} onClick={() => handleDelete(product)}><Trash2 className="size-4" /></Button></div></td>
+                  <td className="px-2 py-3"><div className="flex justify-end gap-1"><Button type="button" variant="ghost" size="icon" aria-label={`Редагувати ${product.name}`} disabled={openingId !== null} aria-busy={openingId === product.id} onClick={() => void openEditForm(product)}><Pencil className="size-4" /></Button><Button type="button" variant="ghost" size="icon" aria-label={`Видалити ${product.name}`} disabled={deletingId === product.id} onClick={() => handleDelete(product)}><Trash2 className="size-4" /></Button></div></td>
                 </tr>
               })}</tbody>
             </table>

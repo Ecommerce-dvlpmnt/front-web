@@ -99,12 +99,69 @@ test("admin product create and update send an explicit image array to the backen
   }), { params: Promise.resolve({ id: "p-1" }) })
 
   assert.equal(create.status, 201)
-  assert.equal(update.status, 200)
+  // Без поля галереї бекенд очистив би фото, тому запит відхиляється до бекенда.
+  assert.equal(update.status, 400)
   assert.equal(updateWithImage.status, 200)
   assert.deepEqual(calls.map(({ method, input }) => ({ method, images: input.images })), [
-    { method: "POST", images: [] }, { method: "PUT", images: [] },
+    { method: "POST", images: [] },
     { method: "PUT", images: [{ url: "https://shop.test/tree.jpg", alt: "Ялинка", sortOrder: 0 }] },
   ])
+})
+
+test("saving a product does not delete its gallery photos", async () => {
+  const calls = []
+  const load = sourceLoader({
+    overrides: {
+      "next/cache": { revalidatePath() {} },
+      "@/lib/api/admin/products": {
+        updateProduct: async (id, input) => { calls.push({ id, input }); return { id } },
+      },
+    },
+  })
+  const put = (body) => load("@/app/api/admin/products/[id]/route").PUT(
+    new Request("https://shop.test/api/admin/products/p-1", { method: "PUT", body: JSON.stringify(body) }),
+    { params: Promise.resolve({ id: "p-1" }) },
+  )
+  const product = {
+    categoryId: "category-1", supplierId: "supplier-1", name: "Набір куль", slug: "nabir-kul",
+    sku: "BALL-6", description: "Опис", attributes: null, price: 500, dropPrice: 300,
+    stock: 3, isActive: true, mainImageUrl: "https://cdn.test/main.jpg", metaTitle: "", metaDescription: "",
+  }
+  const images = Array.from({ length: 6 }, (_, index) => ({
+    url: `https://cdn.test/photo-${index + 1}.jpg`,
+    alt: index % 2 ? null : `Фото ${index + 1}`,
+    sortOrder: index,
+  }))
+
+  // Контракт бекенда (`images`) проходить без змін: url, alt, sortOrder.
+  const saved = await put({ ...product, images })
+  assert.equal(saved.status, 200)
+  assert.equal(calls.length, 1)
+  assert.deepEqual(calls[0].input.images, images)
+  assert.equal(calls[0].input.mainImageUrl, "https://cdn.test/main.jpg")
+
+  // Поле форми адмінки (`additionalImages`) дає той самий payload.
+  const savedFromForm = await put({ ...product, additionalImages: images.map((image) => ({ ...image, alt: image.alt ?? "" })) })
+  assert.equal(savedFromForm.status, 200)
+  assert.deepEqual(calls[1].input.images, images)
+
+  // Невалідні images — 400, і на бекенд нічого не йде.
+  for (const invalid of [
+    "not-an-array",
+    [{ url: "ftp://cdn.test/a.jpg", alt: null, sortOrder: 0 }],
+    [{ url: "", alt: null, sortOrder: 0 }],
+    [{ url: "https://cdn.test/a.jpg", alt: null, sortOrder: -1 }],
+    [{ url: "https://cdn.test/a.jpg", alt: null }],
+  ]) {
+    const response = await put({ ...product, images: invalid })
+    assert.equal(response.status, 400, JSON.stringify(invalid))
+  }
+  assert.equal((await put({ ...product, images, additionalImages: [] })).status, 400)
+  assert.equal(calls.length, 2)
+
+  // Явне очищення галереї залишається можливим.
+  assert.equal((await put({ ...product, images: [] })).status, 200)
+  assert.deepEqual(calls[2].input.images, [])
 })
 
 test("next/image uses direct CDN URLs when optimization is disabled", () => {
