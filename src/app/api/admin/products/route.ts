@@ -1,4 +1,4 @@
-import { revalidatePath } from "next/cache"
+import { revalidatePath, revalidateTag } from "next/cache"
 
 import {
   createProduct,
@@ -59,6 +59,8 @@ export async function POST(request: Request) {
 
     const product = await createProduct(toProductInput(parsed.data))
     revalidatePath("/admin/products")
+    // Expire every storefront catalog page together so they never mix.
+    revalidateTag("products", { expire: 0 })
 
     return Response.json(product, { status: 201 })
   } catch (error) {

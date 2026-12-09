@@ -74,9 +74,10 @@ test("all trees includes only tree branches and keeps the category on later page
 
 test("admin product create and update send an explicit image array to the backend", async () => {
   const calls = []
+  const tags = []
   const load = sourceLoader({
     overrides: {
-      "next/cache": { revalidatePath() {} },
+      "next/cache": { revalidatePath() {}, revalidateTag: (...args) => tags.push(args) },
       "@/lib/api/admin/products": {
         createProduct: async (input) => { calls.push({ method: "POST", input }); return { id: "new" } },
         updateProduct: async (id, input) => { calls.push({ method: "PUT", id, input }); return { id } },
@@ -106,13 +107,15 @@ test("admin product create and update send an explicit image array to the backen
     { method: "POST", images: [] },
     { method: "PUT", images: [{ url: "https://shop.test/tree.jpg", alt: "Ялинка", sortOrder: 0 }] },
   ])
+  // Storefront catalog pages are expired together after each successful save.
+  assert.deepEqual(tags, [["products", { expire: 0 }], ["products", { expire: 0 }]])
 })
 
 test("saving a product does not delete its gallery photos", async () => {
   const calls = []
   const load = sourceLoader({
     overrides: {
-      "next/cache": { revalidatePath() {} },
+      "next/cache": { revalidatePath() {}, revalidateTag() {} },
       "@/lib/api/admin/products": {
         updateProduct: async (id, input) => { calls.push({ id, input }); return { id } },
       },
@@ -268,6 +271,27 @@ test("rejects repeated pages and incomplete catalog totals", async () => {
     const load = sourceLoader({ fetch: async () => Response.json(payload) })
     await assert.rejects(load("@/lib/api/products").getProducts(), /repeated|incomplete/)
   }
+})
+
+test("stale cached page mixed with a fresh page is reloaded without cache", async () => {
+  // Cached page 1 was taken before an admin removed p-0; page 2 is fresh, so
+  // p-2 moved onto page 1 and the cached pages disagree.
+  const before = [product(0), product(1), product(2), product(3)]
+  const after = before.slice(1)
+  const calls = []
+  const load = sourceLoader({ fetch: async (url, init) => {
+    const pageNumber = Number(new URL(url).searchParams.get("PageNumber"))
+    const fresh = init.cache === "no-store"
+    calls.push({ pageNumber, fresh })
+    const items = fresh || pageNumber > 1 ? after : before
+    return Response.json({
+      items: items.slice((pageNumber - 1) * 2, pageNumber * 2),
+      totalCount: items.length, pageSize: 2, totalPages: Math.ceil(items.length / 2),
+    })
+  } })
+  const products = await load("@/lib/api/products").getProducts({ pageSize: 2 })
+  assert.deepEqual(products.map(p => p.id), ["p-1", "p-2", "p-3"])
+  assert.deepEqual(calls.filter(call => call.fresh).map(call => call.pageNumber), [1, 2])
 })
 
 test("a failed later page does not publish a partial feed", async () => {

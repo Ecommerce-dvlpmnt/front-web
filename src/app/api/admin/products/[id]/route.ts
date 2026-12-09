@@ -1,4 +1,4 @@
-import { revalidatePath } from "next/cache"
+import { revalidatePath, revalidateTag } from "next/cache"
 
 import {
   deleteProduct,
@@ -60,6 +60,8 @@ export async function PUT(
 
     const product = await updateProduct(id, toProductInput(parsed.data))
     revalidatePath("/admin/products")
+    // Expire every storefront catalog page together so they never mix.
+    revalidateTag("products", { expire: 0 })
 
     return Response.json(product)
   } catch (error) {
@@ -75,6 +77,8 @@ export async function DELETE(
     const { id } = await params
     await deleteProduct(id)
     revalidatePath("/admin/products")
+    // Expire every storefront catalog page together so they never mix.
+    revalidateTag("products", { expire: 0 })
 
     return Response.json({ success: true })
   } catch (error) {
