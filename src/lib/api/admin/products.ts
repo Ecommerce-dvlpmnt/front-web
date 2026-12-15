@@ -1,4 +1,5 @@
-import { ApiError, apiFetch } from "@/lib/api/client"
+import { ApiError } from "@/lib/api/client"
+import { isCompleteProductGallery } from "@/features/admin/products/product-gallery"
 import { adminApiFetch } from "@/lib/api/admin/auth"
 import { mapProductFlags, type ProductFlagsDto } from "@/lib/api/product-flags"
 import type { AdminProductSort } from "@/features/admin/products/product-sort"
@@ -279,15 +280,13 @@ export async function getAdminProductsPage(
 }
 
 async function getProductByPath(path: string): Promise<AdminProduct> {
-  let payload: unknown
-  try {
-    payload = await adminApiFetch<unknown>(`admin/${path}`, productFetchOptions)
-  } catch {
-    payload = await apiFetch<unknown>(path, productFetchOptions)
-  }
-
+  // Editing requires the authenticated full DTO, never a public/summary fallback.
+  const payload = await adminApiFetch<unknown>(`admin/${path}`)
   if (!isProductDto(payload)) {
     throw new Error("Backend returned an invalid product response")
+  }
+  if (!isCompleteProductGallery(payload.images)) {
+    throw new ApiError("Не вдалося завантажити повну галерею товару. Редагування заблоковано, щоб зберегти фото.", 502)
   }
 
   return toAdminProduct(payload)

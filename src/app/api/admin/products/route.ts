@@ -1,4 +1,4 @@
-import { revalidatePath } from "next/cache"
+import { revalidatePath, revalidateTag } from "next/cache"
 
 import {
   createProduct,
@@ -7,7 +7,7 @@ import {
 import { isAdminProductSort } from "@/features/admin/products/product-sort"
 import { apiErrorResponse } from "@/lib/api/admin/route-error"
 import {
-  productSchema,
+  productRequestSchema,
   toProductInput,
 } from "@/features/admin/products/product-schema"
 
@@ -43,7 +43,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const parsed = productSchema.safeParse(await request.json())
+    const parsed = productRequestSchema.safeParse(await request.json())
 
     if (!parsed.success) {
       return Response.json(
@@ -59,6 +59,8 @@ export async function POST(request: Request) {
 
     const product = await createProduct(toProductInput(parsed.data))
     revalidatePath("/admin/products")
+    // Expire every storefront catalog page together so they never mix.
+    revalidateTag("products", { expire: 0 })
 
     return Response.json(product, { status: 201 })
   } catch (error) {
