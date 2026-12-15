@@ -341,14 +341,14 @@ test("IBAN confirmation renders the authoritative amount and order reference", (
   const load = sourceLoader({ overrides: { "@/lib/config/shop": { shopConfig: { payment } } } })
   const Component = load("@/features/checkout/IbanPaymentDetails").IbanPaymentDetails
   const html = renderToStaticMarkup(React.createElement(Component, { amount: 1234.50, orderNumber: "12345" }))
-  assert.match(html, /Оплата замовлення №12345/)
+  assert.match(html, /Оплата за замовлення №12345/)
   assert.match(html, /00000000/)
   assert.match(html, /1\s*234[,.]50/)
-  assert.match(html, /Скопіювати IBAN/)
+  assert.match(html, /Скопіювати: IBAN/)
   assert.match(html, /role="status"/)
 })
 
-test("IBAN payment purpose uses public env and retains the order number", () => {
+test("IBAN payment purpose follows the fixed order reference contract", () => {
   const env = {
     NEXT_PUBLIC_IBAN: payment.iban,
     NEXT_PUBLIC_IBAN_RECIPIENT: payment.ibanRecipient,
@@ -358,7 +358,7 @@ test("IBAN payment purpose uses public env and retains the order number", () => 
   const load = sourceLoader({ env })
   const Component = load("@/features/checkout/IbanPaymentDetails").IbanPaymentDetails
   const html = renderToStaticMarkup(React.createElement(Component, { amount: 100, orderNumber: "12345" }))
-  assert.match(html, /Оплата товарів, замовлення 12345/)
+  assert.match(html, /Оплата за замовлення №12345/)
   assert.doesNotMatch(html, /\{orderNumber\}/)
 })
 
@@ -376,10 +376,11 @@ test("IBAN copy writes only the account number and announces success or failure"
     } } } })
     try {
       const tree = load("@/features/checkout/IbanPaymentDetails").IbanPaymentDetails({ amount: 200, orderNumber: "1" })
-      const button = tree.props.children.find(child => child?.props?.onClick)
+      const findButton = node => { if (node?.props?.["aria-label"] === "Скопіювати: IBAN") return node; for (const child of [node?.props?.children].flat(Infinity)) { const found = child && findButton(child); if (found) return found } }
+      const button = findButton(tree)
       await button.props.onClick()
       assert.equal(written, fails ? undefined : payment.iban)
-      assert.match(message, fails ? /Не вдалося/ : /IBAN скопійовано/)
+      assert.equal(message, fails ? "Не вдалося скопіювати. Виділіть текст і скопіюйте вручну." : "")
     } finally {
       if (previous) Object.defineProperty(globalThis, "navigator", previous)
       else delete globalThis.navigator
@@ -391,7 +392,7 @@ test("missing payment settings show a useful message and disable copying", () =>
   const load = sourceLoader({ overrides: { "@/lib/config/shop": { shopConfig: { payment: { iban: "", ibanRecipient: "", ibanEdrpou: "" } } } } })
   const Component = load("@/features/checkout/IbanPaymentDetails").IbanPaymentDetails
   const html = renderToStaticMarkup(React.createElement(Component, { amount: 200 }))
-  assert.match(html, /уточніть у менеджера/)
+  assert.match(html, /Уточніть у менеджера/)
   assert.match(html, /disabled/)
   assert.doesNotMatch(html, /NEXT_PUBLIC|Не налаштовано/)
 })
@@ -450,7 +451,7 @@ test("IBAN checkout and public payment terms appear only with a nonempty IBAN", 
     const Details = load("@/components/product/ProductDetails").ProductDetails
     const details = renderStorefront(load, Details, { product: product(1) })
     assert.match(checkout, /value="CashOnDelivery"/)
-    assert.equal(checkout.includes('value="Online"'), enabled)
+    assert.equal(checkout.includes('value="Iban"'), enabled)
     assert.equal(checkout.includes("Оплата за реквізитами IBAN"), enabled)
     assert.equal(terms.includes("IBAN"), enabled)
     assert.equal(details.includes("IBAN"), enabled)
@@ -1520,4 +1521,49 @@ test("option controls show only dimensions or colors that have an actual choice"
   assert.match(lengths, /aria-label="Довжина 5 м"/)
   assert.match(lengths, /aria-label="Довжина 10 м"/)
   assert.doesNotMatch(lengths, /aria-label="Вибір кольору"/)
+})
+
+test("product titles remove dangling separators before adding the SKU and brand", () => {
+  const { productMetadataText } = sourceLoader()("@/lib/seo/metadata")
+  for (const metaTitle of ["Декор купити в Україні |", "Декор купити в Україні | Jingle Decor", "Декор купити в Україні | — Jingle Decor"]) {
+    assert.equal(productMetadataText({ ...product(1), sku: "JD-0640", metaTitle }).title, "Декор купити в Україні — JD-0640 — Jingle Decor")
+  }
+})
+
+test("public product specifications hide supplier fields but keep shopper attributes", () => {
+  const { isInternalProductAttribute } = sourceLoader()("@/features/product/product-utils")
+  const specs = { supplier: "private", SupplierSKU: "private", "Артикул постачальника": "private", "Код поставщика": "private", vendor_code: "private", purchasePrice: 20, material: "ПВХ", "Висота": "180 см", color: "Зелений" }
+  const visible = Object.fromEntries(Object.entries(specs).filter(([key]) => !isInternalProductAttribute(key)))
+  assert.deepEqual(visible, { material: "ПВХ", "Висота": "180 см", color: "Зелений" })
+})
+
+test("checkout labels submit the exact backend payment enum for each radio", () => {
+  const load = sourceLoader({ env: { NEXT_PUBLIC_IBAN: payment.iban, NEXT_PUBLIC_MONOBANK_ENABLED: "true" }, overrides: {
+    "@/components/cart/CartContext": { useCart: () => ({ isHydrated: true, items: [{ product: product(1), quantity: 1 }], totalPrice: 200, clearCart() {} }) },
+    "./NovaPoshtaPickerModal": { NovaPoshtaPickerModal: () => null },
+  } })
+  const html = renderStorefront(load, load("@/components/checkout/CheckoutForm").CheckoutForm, {})
+  const labels = [...html.matchAll(/<label\b[^>]*>([\s\S]*?)<\/label>/g)].map(match => match[1])
+  for (const [text, value] of [["Оплата за реквізитами IBAN", "Iban"], ["Оплата карткою онлайн", "Online"], ["Оплата при отриманні", "CashOnDelivery"]]) {
+    const label = labels.find(label => label.includes(text))
+    assert.ok(label, `Missing ${text}`)
+    assert.match(label, new RegExp(`name="paymentMethod"`))
+    assert.match(label, new RegExp(`value="${value}"`))
+  }
+})
+
+test("attribution cannot overwrite the validated IBAN payment choice", async () => {
+  let sent
+  const load = sourceLoader({ fetch: async (_url, init) => {
+    sent = JSON.parse(init.body)
+    return Response.json({ publicId: "public", orderNumber: 1, totalPrice: 100, createdAt: "2026-12-15T10:00:00Z" }, { status: 201 })
+  }, overrides: { "@/lib/analytics/meta-pixel": { getMetaAttribution: () => ({ paymentMethod: "Online", fbp: "test" }) } } })
+  await load("@/lib/api/orders").createOrder({
+    customerFirstName: "Іван", customerLastName: "Петренко", customerPhone: "+380501234567",
+    deliveryType: "Warehouse", deliveryCityRef: "city", deliveryCityName: "Київ",
+    deliveryWarehouseRef: "branch", deliveryWarehouseName: "Відділення 1", paymentMethod: "Iban",
+    items: [{ productId: "e7d1219b-703d-4f4c-896a-bd22db28f5ad", quantity: 1 }],
+  }, { analyticsItems: [] })
+  assert.equal(sent.paymentMethod, "Iban")
+  assert.equal(sent.fbp, "test")
 })

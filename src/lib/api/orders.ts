@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { paymentMethods, type PaymentMethod } from "@/types/payment"
 
 import type { EcommerceItem } from "@/lib/analytics/data-layer"
 import { CART_STORAGE_KEY } from "@/lib/cart/constants"
@@ -19,7 +20,7 @@ export const checkoutDetailsSchema = z.object({
   courierStreet: z.string().optional(),
   courierBuilding: z.string().optional(),
   courierApartment: z.string().optional(),
-  paymentMethod: z.enum(["CashOnDelivery", "Online", "Monobank"]),
+  paymentMethod: z.enum(paymentMethods),
 }).superRefine((value, context) => {
   if (value.deliveryType === "Courier") {
     if (!value.courierStreet?.trim()) context.addIssue({ code: "custom", path: ["courierStreet"], message: "Вкажіть вулицю" })
@@ -55,7 +56,7 @@ export interface BackendOrder {
   deliveryCityName: string | null
   deliveryWarehouseName: string | null
   orderStatus: string
-  paymentMethod: "CashOnDelivery" | "Online"
+  paymentMethod: PaymentMethod
   paymentStatus: string
   /** Уже зі знижкою за промокодом. */
   totalPrice: number
@@ -94,13 +95,14 @@ export async function createOrder(
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
       ...parsed.data,
-      paymentMethod: parsed.data.paymentMethod === "Monobank" ? "Online" : parsed.data.paymentMethod,
       deliveryType: parsed.data.deliveryType === "Postomat" ? "Поштомат" : parsed.data.deliveryType === "Courier" ? "Кур'єр" : "Відділення",
       customerEmail: parsed.data.customerEmail || null,
       customerComment: parsed.data.customerComment || null,
       referralCode,
       promoCode,
       ...getMetaAttribution(),
+      // The validated checkout choice is authoritative, including after any spreads.
+      paymentMethod: parsed.data.paymentMethod,
     }),
   })
   const payload: unknown = await response.json().catch(() => null)
@@ -128,7 +130,10 @@ export async function createOrder(
       createdAt: order.createdAt,
       analyticsItems: options.analyticsItems,
     }
-    window.sessionStorage.setItem(LAST_ORDER_STORAGE_KEY, JSON.stringify(fallback))
+    try {
+      window.sessionStorage.setItem("last_order_public_id", order.publicId)
+      window.sessionStorage.setItem(LAST_ORDER_STORAGE_KEY, JSON.stringify(fallback))
+    } catch { /* The public URL still restores the order when storage is unavailable. */ }
   }
   return order
 }
@@ -136,7 +141,9 @@ export async function createOrder(
 export async function getOrderByPublicId(publicId: string): Promise<BackendOrder> {
   const response = await fetch(`/api/orders/by-public-id/${encodeURIComponent(publicId)}`, { cache: "no-store" })
   if (!response.ok) throw new Error(`Order request failed: ${response.status}`)
-  return await response.json() as BackendOrder
+  const order = backendOrderSchema.parse(await response.json())
+  if (order.publicId !== publicId) throw new Error("Сервер повернув інше замовлення")
+  return order
 }
 
 export function getLastOrder(publicId?: string): LocalOrder | null {
@@ -153,4 +160,23 @@ export function getLastOrder(publicId?: string): LocalOrder | null {
 
 export function clearCartStorage() {
   if (typeof window !== "undefined") window.localStorage.removeItem(CART_STORAGE_KEY)
+}
+
+const backendOrderSchema = z.object({
+  id: z.string(), publicId: z.string().min(1), orderNumber: z.number(),
+  customerFirstName: z.string(), customerLastName: z.string(), customerFullName: z.string(),
+  customerPhone: z.string(), customerEmail: z.string().nullable(), customerComment: z.string().nullable(),
+  deliveryCityName: z.string().nullable(), deliveryWarehouseName: z.string().nullable(),
+  orderStatus: z.string(), paymentMethod: z.enum(paymentMethods), paymentStatus: z.string(),
+  totalPrice: z.number().nonnegative(), discountAmount: z.number().nonnegative().optional(),
+  createdAt: z.string(), metaEventId: z.string().nullish(),
+  items: z.array(z.object({ productId: z.string(), productName: z.string(), quantity: z.number().int().positive(), unitPrice: z.number(), lineTotal: z.number() })),
+})
+
+export async function cancelOrder(publicId: string): Promise<void> {
+  const response = await fetch(`/api/orders/by-public-id/${encodeURIComponent(publicId)}/cancel`, { method: "POST", cache: "no-store" })
+  if (!response.ok) {
+    const problem = await response.json().catch(() => null)
+    throw new Error(problem?.detail ?? "Не вдалося скасувати замовлення")
+  }
 }

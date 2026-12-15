@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { PendingOrderBanner } from "@/features/checkout/PendingOrderBanner"
 
 import { CartPage } from "@/components/cart/CartPage"
 
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
 export default function CartRoute() {
   return (
     <div className="min-h-full bg-background">
+      <PendingOrderBanner />
       <CartPage />
     </div>
   )

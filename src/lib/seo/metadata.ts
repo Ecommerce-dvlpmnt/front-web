@@ -32,7 +32,7 @@ export function productMetadataText(product: Product, seo: SeoPayload = {}) {
   const titleSuffix = ` — ${reference} — Jingle Decor`
   const descriptionSuffix = ` Артикул: ${reference}.`
   const title = cleanText(product.metaTitle || seo.metaTitle || product.name)
-    .replace(/\s*[—–-]?\s*(?:купити в інтернет-магазині\s*)?[«"]?Jingle Decor[»"]?\s*$/iu, "").trim() || cleanText(product.name)
+    .replace(/\s*[—–-]?\s*(?:купити в інтернет-магазині\s*)?[«"]?Jingle Decor[»"]?\s*$/iu, "").replace(/[\s|—–-]+$/u, "").trim() || cleanText(product.name)
   const description = cleanText(product.metaDescription || seo.metaDescription || product.description || product.name)
   return {
     title: `${cleanText(title, 150 - Array.from(titleSuffix).length)}${titleSuffix}`,

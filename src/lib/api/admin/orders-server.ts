@@ -8,6 +8,7 @@ import type {
 
 export async function getAdminOrders(query: AdminOrdersQuery = {}) {
   const params = new URLSearchParams()
+  if (query.paymentMethod) params.set("PaymentMethod", query.paymentMethod)
   if (query.status) params.set("Status", query.status)
   if (query.search?.trim()) params.set("Search", query.search.trim())
   if (query.from) params.set("From", query.from)

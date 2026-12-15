@@ -16,7 +16,7 @@ export default function DeliveryAndPaymentPage() {
     <InfoPage
       activeHref="/delivery-and-payment"
       title="Доставка й оплата"
-      description="Прозорі умови відправлення у фірмовій коробці, швидка доставка по Україні та зручні способи оплати після огляду."
+      description="Прозорі умови відправлення у фірмовій коробці, швидка доставка по Україні та зручні способи оплати."
     >
       <div className="grid gap-5 md:grid-cols-2">
         {/* Комплектація */}
@@ -69,7 +69,8 @@ export default function DeliveryAndPaymentPage() {
           </span>
         </div>
 
-        <ul className="mt-4 text-sm sm:text-base">
+        <ul className="mt-4 space-y-2 text-sm sm:text-base">
+          <li><strong className="font-semibold text-foreground">{shopConfig.payment.onlineLabel}</strong></li>
           <li>
             <strong className="font-semibold text-foreground">Оплата при отриманні</strong> — накладений платіж у вибраній точці Нової Пошти після огляду товару.
           </li>

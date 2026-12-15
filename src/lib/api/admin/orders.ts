@@ -32,7 +32,7 @@ export interface AdminOrder {
   deliveryCityName: string | null
   deliveryWarehouseName: string | null
   orderStatus: OrderStatus
-  paymentMethod: string
+  paymentMethod: import("@/types/payment").PaymentMethod
   paymentStatus: string
   totalPrice: number
   createdAt: string
@@ -73,6 +73,7 @@ export interface PagedAdminOrders {
 }
 
 export interface AdminOrdersQuery {
+  paymentMethod?: import("@/types/payment").PaymentMethod
   status?: OrderStatus
   search?: string
   from?: string
@@ -99,6 +100,7 @@ export async function fetchAdminOrders(
   query: AdminOrdersQuery = {},
 ): Promise<PagedAdminOrders> {
   const params = new URLSearchParams()
+  if (query.paymentMethod) params.set("paymentMethod", query.paymentMethod)
   if (query.status) params.set("status", query.status)
   if (query.search?.trim()) params.set("search", query.search.trim())
   if (query.from) params.set("from", query.from)

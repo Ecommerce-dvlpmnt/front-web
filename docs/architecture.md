@@ -222,3 +222,25 @@ Backend ограничивает `PageSize` значением 100; полная
 
 На каждом этапе должен существовать рабочий экран с loading, error и empty-
 состояниями, а не только набор заготовленных компонентов.
+
+## Гостьові замовлення та оплата
+
+Контракт оплати: `CashOnDelivery` — накладений платіж, `Iban` — переказ ФОП,
+`Online` — еквайринг Monobank. Спільні значення та назви — `src/types/payment.ts`.
+GET `/api/orders/by-public-id/{publicId}` повертає повний `BackendOrder`; клієнт
+валідує відповідь перед показом. `/order/success` використовує publicId з URL або
+`sessionStorage.last_order_public_id`; локальна копія не підміняє серверний підсумок.
+
+До створення інвойсу Online-замовлення зберігається в
+`localStorage.pending_online_order` (publicId, orderNumber, totalPrice, createdAt).
+Термін відновлення — 24 години. Корзина не очищається при переході до банку.
+Перед зовнішнім переходом поточний URL історії замінюється на `/payment-result`.
+Статус Paid або успішна відповідь cancel очищають лише відповідний pending-запис.
+Повторна оплата створює інвойс існуючого замовлення без повторного POST orders.
+
+Інтеграційна перевірка потребує backend з enum `Iban`, фільтром
+`GET /api/admin/orders?PaymentMethod=Iban` та
+`POST /api/orders/by-public-id/{publicId}/cancel`. Backend має сам перевіряти
+можливість скасування (зокрема гонку з підтвердженням оплати); frontend передає
+помилки без очищення pending-запису. Ці endpoint-контракти задані задачею,
+але не перевірені на працюючому .NET API в цьому середовищі.

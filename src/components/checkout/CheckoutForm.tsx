@@ -1,5 +1,7 @@
 "use client"
 
+import { readPendingOrder, savePendingOrder, redirectToInvoice } from "@/lib/checkout/pending-order"
+
 import Link from "next/link"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useForm, useWatch } from "react-hook-form"
@@ -109,8 +111,8 @@ export function CheckoutForm() {
     previousPaymentMethod.current = paymentMethod
     const paymentTypes: Record<CheckoutDetails["paymentMethod"], string> = {
       CashOnDelivery: "Cash on delivery",
-      Online: "IBAN bank transfer",
-      Monobank: "Online card payment",
+      Iban: "IBAN bank transfer",
+      Online: "Online card payment",
     }
     pushAddPaymentInfo(items, totalPrice, paymentTypes[paymentMethod])
   }, [paymentMethod, isHydrated, items, totalPrice])
@@ -195,11 +197,21 @@ export function CheckoutForm() {
     trackInitiateCheckout(items, totalPrice)
   }, [isHydrated, items, totalPrice])
 
+  useEffect(() => {
+    // Back/forward cache can restore the checkout document under the replaced URL.
+    const restorePaymentPage = () => {
+      if (window.location.pathname === "/payment-result") window.location.reload()
+    }
+    window.addEventListener("pageshow", restorePaymentPage)
+    return () => window.removeEventListener("pageshow", restorePaymentPage)
+  }, [])
+
   async function handleSubmit(values: CheckoutDetails) {
     if (items.length === 0) return
 
-    if (createdMonobankOrder) {
-      await retryMonobankPayment(createdMonobankOrder)
+    const pending = readPendingOrder()
+    if (createdMonobankOrder || pending) {
+      router.push(`/payment-result?publicId=${encodeURIComponent(createdMonobankOrder ?? pending!.publicId)}`)
       return
     }
 
@@ -226,6 +238,11 @@ export function CheckoutForm() {
         }
       )
 
+      if (values.paymentMethod === "Online") {
+        savePendingOrder({ publicId: order.publicId, orderNumber: order.orderNumber, totalPrice: order.totalPrice, createdAt: order.createdAt })
+        setCreatedMonobankOrder(order.publicId)
+      }
+
       const metaEventId = order.metaEventId?.trim() || `purchase_${order.id}`
       const metaItems = order.items.map((item) => ({
         id: String(item.productId),
@@ -233,7 +250,7 @@ export function CheckoutForm() {
         item_price: item.unitPrice,
       }))
 
-      if (values.paymentMethod === "Monobank") {
+      if (values.paymentMethod === "Online") {
         savePendingMetaPurchase({
           metaEventId,
           orderId: order.id,
@@ -241,7 +258,6 @@ export function CheckoutForm() {
           value: order.totalPrice,
           items: metaItems,
         })
-        setCreatedMonobankOrder(order.publicId)
         await retryMonobankPayment(order.publicId)
         return
       }
@@ -267,9 +283,7 @@ export function CheckoutForm() {
     try {
       const pageUrl = await createMonobankInvoice(publicId)
       setIsLeavingCheckout(true)
-      clearCart()
-      clearCartStorage()
-      window.location.assign(pageUrl)
+      redirectToInvoice(publicId, pageUrl)
     } catch (error) {
       setIsLeavingCheckout(false)
       setServerError(`${error instanceof Error ? error.message : "Не вдалося перейти до оплати."} Замовлення вже створене — повторіть оплату без нового оформлення.`)
@@ -281,7 +295,7 @@ export function CheckoutForm() {
   if (isLeavingCheckout) {
     return (
       <div className="rounded-2xl border border-border bg-card px-6 py-16 text-center text-sm text-muted-foreground" role="status">
-        {paymentMethod === "Monobank" ? "Переходимо до оплати…" : "Відкриваємо ваше замовлення…"}
+        {paymentMethod === "Online" ? "Переходимо до оплати…" : "Відкриваємо ваше замовлення…"}
       </div>
     )
   }
@@ -367,7 +381,7 @@ export function CheckoutForm() {
               <Input
                 id="checkout-name"
                 autoComplete="name"
-                placeholder="Олена Коваль"
+                placeholder="Олена"
                 aria-invalid={Boolean(customerErrors.customerFirstName)}
                 {...form.register("customerFirstName")}
               />
@@ -697,7 +711,7 @@ export function CheckoutForm() {
               <label className="flex cursor-pointer gap-3 rounded-xl border border-border p-4 transition-colors hover:border-[#D4AF37]/45 has-[:checked]:border-[#D4AF37] has-[:checked]:bg-[#D4AF37]/8 dark:has-[:checked]:bg-[#D4AF37]/10">
                 <input
                   type="radio"
-                  value="Online"
+                  value="Iban"
                   className="mt-1 accent-primary"
                   {...form.register("paymentMethod")}
                 />
@@ -714,7 +728,7 @@ export function CheckoutForm() {
               <label className="flex cursor-pointer flex-wrap items-start gap-3 rounded-xl border border-border p-4 transition-colors hover:border-[#D4AF37]/45 has-[:checked]:border-[#D4AF37] has-[:checked]:bg-[#D4AF37]/8 dark:has-[:checked]:bg-[#D4AF37]/10 focus-within:ring-2 focus-within:ring-ring">
                 <input
                   type="radio"
-                  value="Monobank"
+                  value="Online"
                   className="mt-1 accent-primary"
                   {...form.register("paymentMethod")}
                 />
@@ -729,7 +743,7 @@ export function CheckoutForm() {
               </label>
             )}
           </div>
-          {shopConfig.payment.iban && paymentMethod === "Online" && <IbanPaymentDetails amount={discountedTotal} />}
+          {shopConfig.payment.iban && paymentMethod === "Iban" && <IbanPaymentDetails amount={discountedTotal} />}
         </section>
 
         <section className="rounded-2xl border border-border/85 bg-card p-5 sm:p-6 shadow-luxury" aria-labelledby="comment-title">
@@ -786,7 +800,7 @@ export function CheckoutForm() {
           type="submit"
           disabled={form.formState.isSubmitting || isRetryingPayment}
         >
-          {form.formState.isSubmitting || isRetryingPayment ? "Обробка замовлення…" : paymentMethod === "Monobank" ? "Оплатити карткою" : "Підтвердити замовлення"}
+          {form.formState.isSubmitting || isRetryingPayment ? "Обробка замовлення…" : paymentMethod === "Online" ? "Оплатити карткою" : "Підтвердити замовлення"}
         </Button>
         <Link
           href="/cart"

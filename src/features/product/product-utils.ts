@@ -112,3 +112,11 @@ export function formatProductAttributeValue(value: unknown): string {
     return "—"
   }
 }
+
+/** Keys used by supplier imports and inventory operations, not shopper specs. */
+export function isInternalProductAttribute(key: string): boolean {
+  const normalized = key.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "")
+  return /(?:supplier|vendor|^internal|^службов|^служебн)/u.test(normalized) ||
+    /(?:постачальник|постачальн|поставщик|поставщиц)/u.test(normalized) ||
+    /^(?:sourceid|sourceurl|importid|externalid|costprice|purchaseprice|dropprice|закупівельнаціна|закупочнаяцена|собівартість|себестоимость)$/u.test(normalized)
+}

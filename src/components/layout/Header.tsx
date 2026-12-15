@@ -4,7 +4,6 @@
 import Link from "next/link"
 import { useState } from "react"
 import {
-  ChevronDown,
   Menu,
   ShoppingBag,
   X,
@@ -99,85 +98,6 @@ export function Header({ categories = [] }: HeaderProps) {
             />
           </Link>
 
-          {/* Навігація: тільки основні категорії — акуратно, з комфортним повітрям від логотипу */}
-          <nav
-            className="hidden items-center gap-5 xl:flex shrink-0 min-w-0"
-            aria-label="Категорії"
-          >
-            {/* 1. Ялинки (з випадаючим меню підкатегорій при наведенні) */}
-            {showTrees && (
-            <div className="relative group py-2">
-              <Link
-                href={getCatalogHref({ categorySlug: ALL_TREES_SLUG })}
-                scroll={false}
-                prefetch={false}
-                className="flex items-center gap-1 rounded-md px-1 py-0.5 text-sm font-medium text-foreground/80 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-[#D4AF37]/60"
-              >
-                <span>Ялинки</span>
-                {treeCategories.length > 0 && (
-                  <ChevronDown className="size-3 text-muted-foreground transition-transform duration-200 group-hover:rotate-180" />
-                )}
-              </Link>
-
-              {treeCategories.length > 0 && (
-                <div className="invisible group-hover:visible group-focus-within:visible opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all duration-200 absolute left-0 top-full pt-1.5 z-50 min-w-56">
-                  <div className="rounded-2xl border border-border/80 bg-background/95 p-2 shadow-xl backdrop-blur-md">
-                    <Link
-                      href={getCatalogHref({ categorySlug: ALL_TREES_SLUG })}
-                      scroll={false}
-                      prefetch={false}
-                      className="block rounded-lg px-3 py-1.5 text-xs font-semibold text-foreground outline-none hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-[#D4AF37]/60"
-                    >
-                      Всі ялинки
-                    </Link>
-                    <div className="my-1 border-t border-border/50" />
-                    {treeCategories.map((cat) => (
-                      <Link
-                        key={cat.id}
-                        href={getCatalogHref({ categorySlug: cat.slug })}
-                        prefetch={false}
-                        className="block rounded-lg px-3 py-1.5 text-xs text-muted-foreground outline-none hover:text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-[#D4AF37]/60"
-                      >
-                        {cat.name}
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-            )}
-
-            {/* 2. Різдвяні вінки */}
-            <Link
-              href={getCatalogHref({ categorySlug: wreathsCategory?.slug ?? "rizdvyani-vinky" })}
-              prefetch={false}
-              className="rounded-md px-1 py-2 text-sm font-medium text-foreground/80 outline-none transition-colors hover:text-foreground whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[#D4AF37]/60"
-            >
-              {wreathsCategory?.name ?? "Різдвяні вінки"}
-            </Link>
-
-            {/* 3. Хвойні гірлянди */}
-            <Link
-              href={getCatalogHref({ categorySlug: garlandsCategory?.slug ?? "khvoyni-hirlyandy" })}
-              prefetch={false}
-              className="rounded-md px-1 py-2 text-sm font-medium text-foreground/80 outline-none transition-colors hover:text-foreground whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[#D4AF37]/60"
-            >
-              {garlandsCategory?.name ?? "Хвойні гірлянди"}
-            </Link>
-
-            {/* Інші можливі додаткові категорії */}
-            {otherCategories.map((category) => (
-              <Link
-                key={category.id}
-                href={getCatalogHref({ categorySlug: category.slug })}
-                prefetch={false}
-                className="rounded-md px-1 py-2 text-sm font-medium text-foreground/80 outline-none transition-colors hover:text-foreground whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[#D4AF37]/60"
-              >
-                {category.name}
-              </Link>
-            ))}
-          </nav>
-
           <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
             <ThemeToggle />
 
@@ -199,6 +119,17 @@ export function Header({ categories = [] }: HeaderProps) {
             </Button>
           </div>
         </div>
+
+        <nav className="mx-auto hidden max-w-7xl flex-wrap items-center justify-center gap-x-6 gap-y-1 border-t border-border/60 px-6 py-2 xl:flex" aria-label="Категорії">
+          {shopConfig.desktopTreeNavigation.map(category => (
+            <Link key={category.slug} href={getCatalogHref({ categorySlug: category.slug })} prefetch={false} className="rounded-md px-1 py-2 text-sm font-medium text-foreground/80 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">{category.label}</Link>
+          ))}
+          {[
+            { slug: wreathsCategory?.slug ?? "rizdvyani-vinky", name: wreathsCategory?.name ?? "Різдвяні вінки" },
+            { slug: garlandsCategory?.slug ?? "khvoyni-hirlyandy", name: garlandsCategory?.name ?? "Хвойні гірлянди" },
+            ...otherCategories,
+          ].map(category => <Link key={category.slug} href={getCatalogHref({ categorySlug: category.slug })} prefetch={false} className="rounded-md px-1 py-2 text-sm font-medium text-foreground/80 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">{category.name}</Link>)}
+        </nav>
 
         <div
           id="mobile-navigation"

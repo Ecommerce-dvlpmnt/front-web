@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { paymentMethods } from "@/types/payment"
 
 import { requireAdminApiAccess } from "@/lib/api/admin/auth"
 import { apiErrorResponse } from "@/lib/api/admin/route-error"
@@ -13,6 +14,8 @@ export async function GET(request: Request) {
 
   try {
     const params = new URL(request.url).searchParams
+    const paymentMethod = z.enum(paymentMethods).optional().safeParse(params.get("paymentMethod") || undefined)
+    if (!paymentMethod.success) return Response.json({ detail: "Невідомий спосіб оплати" }, { status: 400 })
     const rawStatus = params.get("status")
     const status = rawStatus ? statusSchema.safeParse(rawStatus) : null
     if (status && !status.success) {
@@ -25,6 +28,7 @@ export async function GET(request: Request) {
     const pageNumber = Number(params.get("pageNumber") ?? 1)
     const pageSize = Number(params.get("pageSize") ?? 50)
     return Response.json(await getAdminOrders({
+      paymentMethod: paymentMethod.data,
       status: status?.success ? status.data : undefined,
       search: params.get("search") || undefined,
       from: params.get("from") || undefined,

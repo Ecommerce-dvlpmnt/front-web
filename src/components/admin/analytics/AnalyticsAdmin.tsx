@@ -1,5 +1,7 @@
 "use client"
 
+import { paymentMethodLabel } from "@/types/payment"
+
 import { useState, type FormEvent, type ReactNode } from "react"
 import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -384,7 +386,7 @@ export function AnalyticsAdmin({ initialPeriod, initialAnalytics, initialFinance
           <div className="overflow-x-auto rounded-xl border border-border bg-card">
             <table className="w-full min-w-[480px] text-left text-sm"><thead className="border-b border-border bg-muted/50 text-xs text-muted-foreground"><tr><th className="px-4 py-3 font-medium">Статус</th><th className="px-4 py-3 text-right font-medium">Кількість</th><th className="px-4 py-3 text-right font-medium">Сума</th></tr></thead><tbody className="divide-y divide-border">{(initialAnalytics.ordersBreakdown.byStatus ?? []).map((item) => <tr key={item.status}><td className="px-4 py-3">{item.label || item.status}</td><td className="px-4 py-3 text-right">{item.count}</td><td className="px-4 py-3 text-right">{money(item.totalAmount)}</td></tr>)}</tbody></table>
           </div>
-          <div className="flex flex-wrap gap-2">{(initialAnalytics.ordersBreakdown.byPaymentMethod ?? []).map((item) => <Badge key={item.method} variant="outline">{item.label || item.method}: {item.count} · {item.percent.toFixed(1)}%</Badge>)}</div>
+          <div className="flex flex-wrap gap-2">{(initialAnalytics.ordersBreakdown.byPaymentMethod ?? []).map((item) => <Badge key={item.method} variant="outline">{item.method ? paymentMethodLabel(item.method) : item.label || "Невідомо"}: {item.count} · {item.percent.toFixed(1)}%</Badge>)}</div>
         </div>
         <div className="space-y-4">
           <SectionTitle title="Топ товарів" description="Рейтинг за продажами, виручкою та прибутком." />

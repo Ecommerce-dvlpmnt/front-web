@@ -79,8 +79,99 @@ test("card choice creates an Online order using the backend enum", async () => {
     customerFirstName: "Іван", customerLastName: "Петренко", customerPhone: "+380501234567",
     customerEmail: "", customerComment: "", deliveryType: "Warehouse",
     deliveryCityRef: "city", deliveryCityName: "Київ", deliveryWarehouseRef: "branch",
-    deliveryWarehouseName: "Відділення 1", paymentMethod: "Monobank",
+    deliveryWarehouseName: "Відділення 1", paymentMethod: "Online",
     items: [{ productId: "e7d1219b-703d-4f4c-896a-bd22db28f5ad", quantity: 1 }],
   }, { analyticsItems: [] })
   assert.equal(sentPaymentMethod, "Online")
+})
+
+test("IBAN is sent as Iban and COD remains CashOnDelivery", async () => {
+  for (const paymentMethod of ["Iban", "CashOnDelivery"]) {
+    let sent
+    const orders = loadSource(async (_url, init) => {
+      sent = JSON.parse(init.body)
+      return Response.json({ publicId: "public", orderNumber: 7, totalPrice: 100, createdAt: new Date().toISOString() }, { status: 201 })
+    })("@/lib/api/orders")
+    await orders.createOrder({ customerFirstName: "Іван", customerLastName: "Петренко", customerPhone: "+380501234567", deliveryType: "Warehouse", deliveryCityRef: "city", deliveryCityName: "Київ", deliveryWarehouseRef: "branch", deliveryWarehouseName: "Відділення 1", paymentMethod, items: [{ productId: "e7d1219b-703d-4f4c-896a-bd22db28f5ad", quantity: 1 }] }, { analyticsItems: [] })
+    assert.equal(sent.paymentMethod, paymentMethod)
+  }
+})
+
+test("pending order expires after 24 hours and clearing another order is safe", () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage")
+  const values = new Map()
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) } })
+  try {
+    const pending = loadSource()("@/lib/checkout/pending-order")
+    const order = { publicId: "abc", orderNumber: 5, totalPrice: 125, createdAt: new Date().toISOString() }
+    pending.savePendingOrder(order)
+    assert.deepEqual(pending.readPendingOrder(), order)
+    pending.clearPendingOrder("other")
+    assert.deepEqual(pending.readPendingOrder(), order)
+    pending.clearPendingOrder("abc")
+    assert.equal(pending.readPendingOrder(), null)
+    pending.savePendingOrder({ ...order, createdAt: new Date(Date.now() - 86400001).toISOString() })
+    assert.equal(pending.readPendingOrder(), null)
+  } finally {
+    if (original) Object.defineProperty(globalThis, "localStorage", original)
+    else delete globalThis.localStorage
+  }
+})
+
+test("cancel proxy preserves backend failure and uses uncached POST", async () => {
+  let call
+  const load = loadSource(async (url, init) => { call = { url, init }; return Response.json({ detail: "Already paid" }, { status: 409 }) })
+  const response = await load("@/app/api/orders/by-public-id/[publicId]/cancel/route").POST(new Request("https://shop.test"), { params: Promise.resolve({ publicId: "a/b" }) })
+  assert.equal(response.status, 409)
+  assert.equal(call.url, "https://backend.example/api/orders/by-public-id/a%2Fb/cancel")
+  assert.equal(call.init.method, "POST")
+  assert.equal(call.init.cache, "no-store")
+})
+
+test("invoice navigation replaces checkout history before leaving for the bank", () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "window")
+  const calls = []
+  Object.defineProperty(globalThis, "window", { configurable: true, value: { history: { state: { key: 1 }, replaceState: (...args) => calls.push(["history", ...args]) }, location: { assign: url => calls.push(["assign", url]) } } })
+  try {
+    loadSource()("@/lib/checkout/pending-order").redirectToInvoice("a/b", "https://pay.monobank.ua/test")
+    assert.deepEqual(calls, [["history", { key: 1 }, "", "/payment-result?publicId=a%2Fb"], ["assign", "https://pay.monobank.ua/test"]])
+  } finally {
+    if (original) Object.defineProperty(globalThis, "window", original)
+    else delete globalThis.window
+  }
+})
+
+test("public order details validate the full response and reject another order", async () => {
+  const order = { id: "id", publicId: "public", orderNumber: 7, customerFirstName: "Іван", customerLastName: "Петренко", customerFullName: "Іван Петренко", customerPhone: "+380501234567", customerEmail: null, customerComment: null, deliveryCityName: "Київ", deliveryWarehouseName: "Відділення 1", orderStatus: "New", paymentMethod: "Iban", paymentStatus: "Pending", totalPrice: 90, discountAmount: 10, createdAt: new Date().toISOString(), items: [{ productId: "p1", productName: "Декор", quantity: 1, unitPrice: 100, lineTotal: 100 }] }
+  const orders = loadSource(async () => Response.json(order))("@/lib/api/orders")
+  assert.deepEqual(await orders.getOrderByPublicId("public"), order)
+  await assert.rejects(orders.getOrderByPublicId("other"), /інше замовлення/)
+  const malformed = loadSource(async () => Response.json({ ...order, totalPrice: "90" }))("@/lib/api/orders")
+  await assert.rejects(malformed.getOrderByPublicId("public"))
+})
+
+test("all payment methods survive the client payload and POST orders proxy unchanged", async () => {
+  for (const paymentMethod of ["Iban", "Online", "CashOnDelivery"]) {
+    const calls = []
+    let load
+    load = loadSource(async (url, init) => {
+      calls.push({ url, method: init.method, body: JSON.parse(init.body) })
+      if (url === "/api/orders") {
+        return load("@/app/api/orders/route").POST(new Request("https://shop.example/api/orders", init))
+      }
+      return Response.json({ publicId: "public-id", orderNumber: 10, totalPrice: 150, createdAt: "2026-12-15T10:00:00Z" }, { status: 201 })
+    })
+    const orders = load("@/lib/api/orders")
+    await orders.createOrder({
+      customerFirstName: "Іван", customerLastName: "Петренко", customerPhone: "+380501234567",
+      deliveryType: "Warehouse", deliveryCityRef: "city", deliveryCityName: "Київ",
+      deliveryWarehouseRef: "branch", deliveryWarehouseName: "Відділення 1", paymentMethod,
+      items: [{ productId: "e7d1219b-703d-4f4c-896a-bd22db28f5ad", quantity: 1 }],
+    }, { analyticsItems: [] })
+    assert.deepEqual(calls.map(call => [call.url, call.method, call.body.paymentMethod]), [
+      ["/api/orders", "POST", paymentMethod],
+      ["https://backend.example/api/orders", "POST", paymentMethod],
+    ])
+    assert.deepEqual(calls[0].body, calls[1].body)
+  }
 })

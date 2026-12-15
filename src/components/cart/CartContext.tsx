@@ -5,6 +5,7 @@ import {
   useEffect,
   useContext,
   useState,
+  useRef,
   type ReactNode,
 } from "react"
 
@@ -13,6 +14,9 @@ import {
   pushRemoveFromCart,
 } from "@/lib/analytics/data-layer"
 import { CART_STORAGE_KEY } from "@/lib/cart/constants"
+import Link from "next/link"
+import { Button } from "@/components/ui/button"
+import { X } from "lucide-react"
 import { trackAddToCart } from "@/lib/analytics/meta-pixel"
 import type { Product } from "@/types/product"
 
@@ -38,6 +42,14 @@ const CartContext = createContext<CartContextType | undefined>(undefined)
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([])
+  const [toast, setToast] = useState<{ count: number } | null>(null)
+  const toastTimer = useRef<number | null>(null)
+
+  useEffect(() => {
+    if (!toast) return
+    toastTimer.current = window.setTimeout(() => setToast(null), 4500)
+    return () => { if (toastTimer.current !== null) window.clearTimeout(toastTimer.current) }
+  }, [toast])
   const [isHydrated, setIsHydrated] = useState(false)
 
   useEffect(() => {
@@ -104,6 +116,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return [...currentItems, { product, quantity: addedQuantity }]
     })
 
+    setToast({ count: addedQuantity })
     pushAddToCart(product, addedQuantity)
     trackAddToCart(product, addedQuantity)
   }
@@ -173,6 +186,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
+      <div className="pointer-events-none fixed inset-x-4 bottom-24 z-[110] flex justify-center" role="status" aria-live="polite" aria-atomic="true">
+        {toast && <div className="pointer-events-auto flex max-w-full items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm text-card-foreground shadow-xl" onMouseEnter={() => { if (toastTimer.current !== null) window.clearTimeout(toastTimer.current) }} onMouseLeave={() => setToast({ ...toast })} onFocus={() => { if (toastTimer.current !== null) window.clearTimeout(toastTimer.current) }} onBlur={() => setToast({ ...toast })}>
+          <span>Товар додано в кошик ·</span>
+          <Link href="/cart" className="rounded-sm font-semibold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setToast(null)}>Перейти</Link>
+          <Button type="button" variant="ghost" size="icon" aria-label="Закрити сповіщення" onClick={() => setToast(null)}><X className="size-4" aria-hidden="true" /></Button>
+        </div>}
+      </div>
     </CartContext.Provider>
   )
 }

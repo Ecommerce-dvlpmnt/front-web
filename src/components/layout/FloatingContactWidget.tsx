@@ -65,7 +65,7 @@ export function FloatingContactWidget() {
   return (
        <div
       ref={containerRef}
-      className="pointer-events-none fixed right-4 bottom-5 z-40 flex flex-col items-end sm:right-6 sm:bottom-6"
+      className="pointer-events-none fixed right-4 bottom-5 z-40 flex flex-col items-end sm:right-6 sm:bottom-6 md:max-[1025px]:right-2 md:max-[1025px]:bottom-2"
     >
       {/* Меню швидкого зв'язку в 1 тап (без форм і полів вводу) */}
       <div
@@ -159,11 +159,11 @@ export function FloatingContactWidget() {
           <>
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute size-14 rounded-full bg-[#D4AF37]/50 animate-contact-wave-1 ring-2 ring-[#D4AF37]"
+              className="pointer-events-none absolute size-14 md:max-[1025px]:hidden rounded-full bg-[#D4AF37]/50 animate-contact-wave-1 ring-2 ring-[#D4AF37]"
             />
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute size-14 rounded-full bg-[#F3D078]/40 animate-contact-wave-2 ring-1 ring-[#F3D078]"
+              className="pointer-events-none absolute size-14 md:max-[1025px]:hidden rounded-full bg-[#F3D078]/40 animate-contact-wave-2 ring-1 ring-[#F3D078]"
             />
           </>
         )}
@@ -177,8 +177,8 @@ export function FloatingContactWidget() {
           aria-controls="floating-contact-popover"
           aria-label={isOpen ? "Закрити вікно зв'язку" : "Зателефонувати або написати менеджеру"}
           className={cn(
-            "relative z-10 flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-[#E5C158] via-[#F3D078] to-[#C99B2C] text-[#14110C] shadow-[0_8px_25px_-2px_rgba(212,175,55,0.7)] outline-none transition-transform duration-200 hover:scale-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-[#D4AF37]",
-            !isOpen && "animate-contact-heartbeat"
+            "relative z-10 flex size-14 md:max-[1025px]:size-11 items-center justify-center rounded-full bg-gradient-to-br from-[#E5C158] via-[#F3D078] to-[#C99B2C] text-[#14110C] shadow-[0_8px_25px_-2px_rgba(212,175,55,0.7)] outline-none transition-transform duration-200 hover:scale-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-[#D4AF37]",
+            !isOpen && "animate-contact-heartbeat md:max-[1025px]:animate-none"
           )}
         >
           {isOpen ? (

@@ -1,5 +1,7 @@
 "use client"
 
+import { paymentMethods, paymentMethodLabel, type PaymentMethod } from "@/types/payment"
+
 import { useEffect, useState, type FormEvent } from "react"
 import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Package, Search, Truck, UserRound, X } from "lucide-react"
 
@@ -48,7 +50,7 @@ function formatDate(value: string) {
 }
 
 function formatPaymentMethod(value: string) {
-  return value === "CashOnDelivery" ? "Післяплата" : value === "Online" ? "Онлайн" : value
+  return paymentMethodLabel(value)
 }
 
 function formatPaymentStatus(value: string) {
@@ -86,6 +88,7 @@ function SummaryCard({
 
 export function OrdersAdmin({ initialPage }: OrdersAdminProps) {
   const [page, setPage] = useState(initialPage)
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | "">("")
   const [status, setStatus] = useState<OrderStatus | "">("")
   const [searchInput, setSearchInput] = useState("")
   const [query, setQuery] = useState<AdminOrdersQuery>({ pageSize: initialPage.pageSize })
@@ -125,6 +128,7 @@ export function OrdersAdmin({ initialPage }: OrdersAdminProps) {
     event.preventDefault()
     void loadOrders({
       status: status || undefined,
+      paymentMethod: paymentMethod || undefined,
       search: searchInput.trim() || undefined,
       pageNumber: 1,
     })
@@ -239,6 +243,7 @@ export function OrdersAdmin({ initialPage }: OrdersAdminProps) {
           <option value="">Усі статуси</option>
           {orderStatuses.map((value) => <option key={value} value={value}>{statusLabels[value]}</option>)}
         </select>
+        <select value={paymentMethod} onChange={event => setPaymentMethod(event.target.value as PaymentMethod | "")} aria-label="Спосіб оплати" className="h-9 rounded-lg border border-input bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring"><option value="">Усі способи оплати</option>{paymentMethods.map(method => <option key={method} value={method}>{paymentMethodLabel(method)}</option>)}</select>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="№ замовлення, ім’я або телефон" aria-label="Пошук замовлень" className="pl-9" />
@@ -284,7 +289,7 @@ export function OrdersAdmin({ initialPage }: OrdersAdminProps) {
                     <td className="px-4 py-4 text-muted-foreground">{order.customerPhone || "—"}</td>
                     <td className="max-w-56 px-4 py-4 text-muted-foreground">{[order.deliveryCityName, order.deliveryWarehouseName].filter(Boolean).join(", ") || "—"}</td>
                     <td className="px-4 py-4 font-semibold">{formatPrice(order.totalPrice)}</td>
-                    <td className="px-4 py-4 text-muted-foreground">{formatPaymentMethod(order.paymentMethod)}</td>
+                    <td className="px-4 py-4 text-muted-foreground"><Badge variant="outline">{formatPaymentMethod(order.paymentMethod)}</Badge></td>
                     <td className="px-4 py-4"><Badge variant={statusVariant(order.orderStatus)}>{statusLabels[order.orderStatus]}</Badge></td>
                     <td className="px-4 py-4 whitespace-nowrap text-muted-foreground">{formatDate(order.createdAt)}</td>
                   </tr>

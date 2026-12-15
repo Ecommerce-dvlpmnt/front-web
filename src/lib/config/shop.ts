@@ -11,6 +11,7 @@ export const shopConfig = {
     fallback: "Контактні дані уточнюйте на сторінці контактів",
   },
   payment: {
+    onlineLabel: "Оплата карткою онлайн (plata by mono / Apple Pay / Google Pay)",
     monobankEnabled: process.env.NEXT_PUBLIC_MONOBANK_ENABLED === "true",
     ibanEdrpou: process.env.NEXT_PUBLIC_IBAN_EDRPOU?.trim() || "",
     ibanRecipient: process.env.NEXT_PUBLIC_IBAN_RECIPIENT?.trim() || "",
@@ -24,17 +25,22 @@ export const shopConfig = {
     email: process.env.NEXT_PUBLIC_SHOP_EMAIL?.trim() || "",
   },
   seasonal: {
-    announcement: "Створіть зимовий затишок у своїй оселі · Оплата при отриманні · Доставка за тарифами Нової Пошти",
+    announcement: "Оплата карткою онлайн (plata by mono / Apple Pay / Google Pay) · Оплата при отриманні · Доставка Новою Поштою",
     badge: "Колекція 2026",
     title: "Литі ялинки та святковий декор",
     description:
       "Литі штучні ялинки, засніжені вінки ручної роботи та пишні хвойні гірлянди для казкового затишку у вашій оселі.",
     catalogEyebrow: "Каталог продукції",
     catalogTitle: "Ялинки, вінки та декор",
-    // Тимчасово: ялинок немає в асортименті — ховаємо розділ у хедері та банер із ялинками.
+    // Тимчасово: ялинок немає в асортименті — ховаємо розділ у мобільному меню та банер із ялинками.
     // Щоб повернути, поставте true.
     showTrees: false as boolean,
   },
+  desktopTreeNavigation: [
+    { label: "Литі ялинки", slug: "lyti-yalynky" },
+    { label: "Ялинки ПВХ", slug: "yalynky-pvkh" },
+    { label: "Засніжені ялинки", slug: "zasnizheni-yalynky" },
+  ],
   navigation: [
     { label: "Ялинки", href: "/#catalog" },
     { label: "Різдвяні вінки", href: "/catalog/rizdvyani-vinky" },

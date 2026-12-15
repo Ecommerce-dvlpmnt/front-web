@@ -28,6 +28,7 @@ import {
   getProductDiscountPercent,
   getProductGalleryImages,
   parseProductAttributes,
+  isInternalProductAttribute,
 } from "@/features/product/product-utils"
 import { shopConfig } from "@/lib/config/shop"
 import { formatPrice } from "@/lib/formatters/price"
@@ -154,7 +155,7 @@ export function ProductDetails({
   productOptions = [],
 }: ProductDetailsProps) {
   const galleryImages = getProductGalleryImages(product)
-  const attributes = parseProductAttributes(product.attributes)
+  const attributes = parseProductAttributes(product.attributes).filter(([key]) => !isInternalProductAttribute(key))
   const discountPercent = getProductDiscountPercent(product)
   const isOutOfStock = product.stock <= 0
   const [selectedImageIndex, setSelectedImageIndex] = useState(0)
@@ -219,9 +220,9 @@ export function ProductDetails({
 
   return (
     <>
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1.08fr)_minmax(24rem,0.92fr)] lg:gap-16">
+      <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-10 xl:gap-16">
         {/* Галерея изображений в вертикальном портретном формате 2:3 */}
-        <section aria-label="Галерея товару">
+        <section className="min-w-0 lg:col-start-1 lg:row-start-1" aria-label="Галерея товару">
           <div className="md:hidden">
             <div className="flex snap-x snap-mandatory overflow-x-auto rounded-3xl border border-border bg-muted shadow-luxury">
               {galleryImages.map((image, index) => (
@@ -295,7 +296,7 @@ export function ProductDetails({
 
         {/* Информация о товаре */}
         <section
-          className="lg:sticky lg:top-28 lg:self-start"
+          className="min-w-0 lg:col-start-2 lg:row-start-1"
           aria-labelledby="product-title"
         >
           <div className="flex flex-wrap items-center gap-2">
@@ -576,6 +577,7 @@ export function ProductDetails({
                 <h3 className="mt-3 text-base font-semibold text-foreground">Зручні способи оплати</h3>
                 <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                   • Оплата при отриманні (післяплата) після огляду виробу у відділенні.
+                  <br />• {shopConfig.payment.onlineLabel}.
                   {shopConfig.payment.iban && <><br />• Оплата за реквізитами IBAN ФОП.</>}
                 </p>
               </div>

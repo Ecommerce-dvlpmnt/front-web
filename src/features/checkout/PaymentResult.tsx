@@ -1,6 +1,9 @@
 "use client"
 
 import Link from "next/link"
+import { OrderDetails } from "./OrderDetails"
+import { cancelOrder, type BackendOrder } from "@/lib/api/orders"
+import { clearPendingOrder, redirectToInvoice } from "@/lib/checkout/pending-order"
 import { useSearchParams } from "next/navigation"
 import { useEffect, useState, type ReactNode } from "react"
 import { CheckCircle2, Clock3, FileDown, RefreshCw, XCircle } from "lucide-react"
@@ -19,11 +22,22 @@ const POLL_DELAY_MS = 2500
 
 export function PaymentResult() {
   const publicId = useSearchParams().get("publicId")
+  const [order, setOrder] = useState<BackendOrder | null>(null)
+  const [orderError, setOrderError] = useState<string | null>(null)
+  const [cancelling, setCancelling] = useState(false)
+  const [cancelledId, setCancelledId] = useState<string | null>(null)
   const [status, setStatus] = useState<MonobankOrderStatus | null>(null)
   const [checking, setChecking] = useState(true)
   const [retrying, setRetrying] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
+
+  useEffect(() => {
+    if (!publicId) return
+    let active = true
+    getOrderByPublicId(publicId).then(value => { if (active) { setOrder(value); setOrderError(null) } }).catch(() => { if (active) setOrderError("Не вдалося завантажити склад замовлення") })
+    return () => { active = false }
+  }, [publicId, refreshKey])
 
   useEffect(() => {
     if (!publicId) return
@@ -34,6 +48,8 @@ export function PaymentResult() {
       try {
         const result = await getMonobankOrderStatus(publicId!, controller.signal)
         if (controller.signal.aborted) return
+        if (result.orderPublicId !== publicId) throw new Error("Некоректний номер замовлення")
+        if (result.isPaid || result.paymentStatus === "Paid" || result.orderStatus === "Cancelled") clearPendingOrder(publicId!)
         setStatus(result)
         setError(null)
         if (result.paymentStatus === "Pending" && !result.isPaid && attempt < MAX_CHECKS) {
@@ -73,15 +89,17 @@ export function PaymentResult() {
     setRetrying(true)
     setError(null)
     try {
-      window.location.href = await createMonobankInvoice(publicId)
+      redirectToInvoice(publicId, await createMonobankInvoice(publicId))
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Не вдалося перейти до оплати.")
       setRetrying(false)
     }
   }
 
-  const isPaid = status?.paymentStatus === "Paid" || status?.isPaid === true
-  const isFailed = status?.paymentStatus === "Failed" || status?.paymentStatus === "Refunded"
+  const currentStatus = status?.orderPublicId === publicId ? status : null
+  const isCancelled = cancelledId === publicId || currentStatus?.orderStatus === "Cancelled"
+  const isPaid = currentStatus?.paymentStatus === "Paid" || currentStatus?.isPaid === true
+  const isFailed = currentStatus?.paymentStatus === "Failed" || currentStatus?.paymentStatus === "Refunded"
 
   return (
     <div className="mx-auto max-w-xl overflow-hidden rounded-3xl border border-border bg-card shadow-xl shadow-black/5">
@@ -94,8 +112,10 @@ export function PaymentResult() {
       <div className="px-6 py-8 sm:px-8 sm:py-10">
         {!publicId ? (
           <ResultMessage icon={<XCircle className="size-9" />} title="Код замовлення відсутній" description="Відкрийте посилання на оплату з підтвердження замовлення." tone="error" />
+        ) : isCancelled ? (
+          <p role="status">Замовлення скасовано</p>
         ) : isPaid ? (
-          <ResultMessage icon={<CheckCircle2 className="size-9" />} title="Оплату отримано" description="Дякуємо! Передали ваше замовлення в обробку. Ми зв’яжемося з вами для підтвердження доставки." tone="success" />
+          <ResultMessage icon={<CheckCircle2 className="size-9" />} title="Оплата успішна ✓" description="Дякуємо! Передали ваше замовлення в обробку. Ми зв’яжемося з вами для підтвердження доставки." tone="success" />
         ) : isFailed ? (
           <ResultMessage icon={<XCircle className="size-9" />} title={status?.paymentStatus === "Refunded" ? "Оплату повернено" : "Оплату не завершено"} description="Кошти не зараховані. Якщо ви хочете завершити покупку, спробуйте оплатити ще раз." tone="error" />
         ) : error && !status ? (
@@ -104,22 +124,32 @@ export function PaymentResult() {
           <ResultMessage icon={<Clock3 className="size-9" />} title={checking ? "Перевіряємо платіж" : "Очікуємо підтвердження"} description={checking ? "Очікуємо підтвердження від банку. Це може зайняти кілька секунд." : "Платіж поки не підтверджено. Перевірте його статус трохи пізніше."} tone="pending" />
         )}
 
-        {status && (
+        {currentStatus && (
           <dl className="mt-7 divide-y divide-border rounded-xl border border-border bg-background px-4 text-sm">
-            <div className="flex justify-between gap-4 py-3"><dt className="text-muted-foreground">Замовлення</dt><dd className="font-semibold">#{status.orderNumber}</dd></div>
-            <div className="flex justify-between gap-4 py-3"><dt className="text-muted-foreground">Сума, грн</dt><dd className="font-semibold">{formatPrice(status.totalPrice)}</dd></div>
+            <div className="flex justify-between gap-4 py-3"><dt className="text-muted-foreground">Замовлення</dt><dd className="font-semibold">#{currentStatus.orderNumber}</dd></div>
+            <div className="flex justify-between gap-4 py-3"><dt className="text-muted-foreground">Сума, грн</dt><dd className="font-semibold">{formatPrice(currentStatus.totalPrice)}</dd></div>
           </dl>
         )}
 
+        {currentStatus && !isPaid && !isCancelled && ["Pending", "Failed"].includes(currentStatus.paymentStatus) && <p role="status" className="mt-5 font-semibold">Оплату ще не завершено — замовлення #{currentStatus.orderNumber} збережено</p>}
+        {order?.publicId === publicId && <div className="mt-5"><OrderDetails order={{ ...order, paymentStatus: currentStatus?.paymentStatus ?? order.paymentStatus }} /></div>}
+        {orderError && <div role="alert"><p>{orderError}</p><Button variant="outline" onClick={() => setRefreshKey(value => value + 1)}>Завантажити склад ще раз</Button></div>}
         {error && <p role="alert" className="mt-5 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
 
         <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
           {isPaid && status?.receiptAvailable && status.invoiceId && (
             <Button asChild className="h-10 gap-2 rounded-full border-0 bg-[#181512] px-5 text-xs font-semibold text-[#FAF8F5] hover:bg-[#2A231D] dark:bg-gradient-to-r dark:from-[#E5C158] dark:via-[#F3D078] dark:to-[#D4AF37] dark:text-[#14110C]"><a href={fiscalReceiptUrl(status.invoiceId)} target="_blank" rel="noopener noreferrer"><FileDown className="size-4" /> Завантажити фіскальний чек</a></Button>
           )}
-          {!isPaid && !checking && status?.canRetryPayment && (
-            <Button className="h-10 rounded-full border-0 bg-[#181512] px-5 text-xs font-semibold text-[#FAF8F5] hover:bg-[#2A231D] dark:bg-gradient-to-r dark:from-[#E5C158] dark:via-[#F3D078] dark:to-[#D4AF37] dark:text-[#14110C]" disabled={retrying} onClick={() => void retryPayment()}>{retrying ? "Переходимо до оплати…" : "Повторити оплату"}</Button>
+          {!isPaid && !isCancelled && currentStatus && ["Pending", "Failed"].includes(currentStatus.paymentStatus) && (
+            <Button className="h-10 rounded-full border-0 bg-[#181512] px-5 text-xs font-semibold text-[#FAF8F5] hover:bg-[#2A231D] dark:bg-gradient-to-r dark:from-[#E5C158] dark:via-[#F3D078] dark:to-[#D4AF37] dark:text-[#14110C]" disabled={retrying || cancelling} onClick={() => void retryPayment()}>{retrying ? "Переходимо до оплати…" : "💳 Оплатити карткою повторно"}</Button>
           )}
+          {!isPaid && !isCancelled && currentStatus && ["Pending", "Failed"].includes(currentStatus.paymentStatus) && <Button variant="outline" disabled={cancelling || retrying} onClick={async () => {
+            if (!publicId || !window.confirm("Скасувати це замовлення?")) return
+            setCancelling(true)
+            try { await cancelOrder(publicId); clearPendingOrder(publicId); setCancelledId(publicId) }
+            catch (cause) { setError(cause instanceof Error ? cause.message : "Не вдалося скасувати замовлення") }
+            finally { setCancelling(false) }
+          }}>{cancelling ? "Скасування…" : "Скасувати замовлення"}</Button>}
           {!isPaid && !isFailed && publicId && !checking && (
             <Button variant="outline" className="h-10 gap-2 rounded-full px-5 text-xs font-semibold" onClick={() => { setChecking(true); setError(null); setRefreshKey(value => value + 1) }}><RefreshCw className="size-4" /> Перевірити ще раз</Button>
           )}
