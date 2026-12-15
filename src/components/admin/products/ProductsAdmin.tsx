@@ -2,9 +2,10 @@
 
 import Image from "next/image"
 import Link from "next/link"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Boxes, ChevronLeft, ChevronRight, ExternalLink, ImageOff, Package, Pencil, Plus, RotateCcw, Search, Trash2, Truck, X } from "lucide-react"
 
+import { isCompleteProductGallery } from "@/features/admin/products/product-gallery"
 import { ProductForm } from "@/components/admin/products/ProductForm"
 import { ImageLightbox } from "@/components/ui/ImageLightbox"
 import { Badge } from "@/components/ui/badge"
@@ -91,6 +92,22 @@ export function ProductsAdmin({ initialPage, initialError = null, categories, su
   const [lightbox, setLightbox] = useState<{ images: ProductGalleryImage[]; index: number } | null>(null)
   const [columnWidths, setColumnWidths] = useState<ColumnWidths>(DEFAULT_WIDTHS)
   const lastFetchKey = useRef<string | null>(null)
+  const editRequest = useRef<AbortController | null>(null)
+  const cancelPendingEdit = useCallback(() => {
+    editRequest.current?.abort()
+    editRequest.current = null
+    setOpeningId(null)
+  }, [])
+  const closeForm = useCallback(() => {
+    cancelPendingEdit()
+    setIsFormOpen(false)
+    setEditingProduct(null)
+  }, [cancelPendingEdit])
+
+  useEffect(() => () => {
+    editRequest.current?.abort()
+    editRequest.current = null
+  }, [])
 
   useEffect(() => {
     try {
@@ -147,11 +164,11 @@ export function ProductsAdmin({ initialPage, initialError = null, categories, su
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = "hidden"
     const onEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !document.querySelector("[data-image-lightbox]")) setIsFormOpen(false)
+      if (event.key === "Escape" && !document.querySelector("[data-image-lightbox]")) closeForm()
     }
     document.addEventListener("keydown", onEscape)
     return () => { document.removeEventListener("keydown", onEscape); document.body.style.overflow = previousOverflow }
-  }, [isFormOpen])
+  }, [isFormOpen, closeForm])
 
   const categoryNames = useMemo(() => new Map(categories.map((category) => [category.id, category.name])), [categories])
   const supplierNames = useMemo(() => new Map(suppliers.map((supplier) => [supplier.id, supplier.name])), [suppliers])
@@ -187,28 +204,44 @@ export function ProductsAdmin({ initialPage, initialError = null, categories, su
     localStorage.setItem(WIDTH_STORAGE_KEY, JSON.stringify(next))
   }
 
-  function openCreateForm() { setEditingProduct(null); setOperationError(null); setStatusMessage(null); setIsFormOpen(true) }
+  function openCreateForm() { cancelPendingEdit(); setEditingProduct(null); setOperationError(null); setStatusMessage(null); setIsFormOpen(true) }
   // Форма редагування відправляє галерею цілком, тому беремо повний товар,
   // а не рядок зі списку: інакше збереження без змін може стерти фото.
   async function openEditForm(product: AdminProduct) {
+    cancelPendingEdit()
+    const controller = new AbortController()
+    editRequest.current = controller
     setOperationError(null)
     setStatusMessage(null)
     setOpeningId(product.id)
     try {
-      const response = await fetch(`/api/admin/products/${encodeURIComponent(product.id)}`, { cache: "no-store" })
+      const response = await fetch(`/api/admin/products/${encodeURIComponent(product.id)}`, { cache: "no-store", signal: controller.signal })
       const payload: unknown = await response.json().catch(() => null)
+      if (editRequest.current !== controller || controller.signal.aborted) return
       if (!response.ok || !payload || typeof payload !== "object") {
         throw new Error((payload as { detail?: string } | null)?.detail || "Не вдалося завантажити товар для редагування")
       }
-      setEditingProduct(payload as AdminProduct)
+      if (!isAdminProduct(payload) || payload.id !== product.id) {
+        throw new Error("Некоректна відповідь товару для редагування")
+      }
+      const gallery = payload.images
+      if (!isCompleteProductGallery(gallery) ||
+          (product.images ?? []).some(image => !gallery.some(fullImage => fullImage.id === image.id))) {
+        throw new Error("Не вдалося завантажити повну галерею товару. Оновіть список і спробуйте ще раз.")
+      }
+      setEditingProduct(payload)
       setIsFormOpen(true)
     } catch (error) {
-      setOperationError(error instanceof Error ? error.message : "Не вдалося завантажити товар для редагування")
+      if (editRequest.current === controller && !controller.signal.aborted) {
+        setOperationError(error instanceof Error ? error.message : "Не вдалося завантажити товар для редагування")
+      }
     } finally {
-      setOpeningId(null)
+      if (editRequest.current === controller) {
+        editRequest.current = null
+        setOpeningId(null)
+      }
     }
   }
-  function closeForm() { setIsFormOpen(false); setEditingProduct(null) }
   function handleSaved() {
     setStatusMessage(editingProduct ? "Дані товару оновлено." : "Товар додано.")
     if (!editingProduct) setPageNumber(1)

@@ -1602,3 +1602,120 @@ test("option controls show only dimensions or colors that have an actual choice"
   assert.match(lengths, /aria-label="Довжина 10 м"/)
   assert.doesNotMatch(lengths, /aria-label="Вибір кольору"/)
 })
+
+test("admin product detail refuses missing or incomplete galleries without public fallback", async () => {
+  const image = { id: "photo-1", url: "https://cdn.test/photo.jpg", alt: null, sortOrder: 0 }
+  const base = { ...product(1), supplierId: "supplier-1" }
+  for (const images of [undefined, null, [{ ...image, url: "" }], [{ ...image, sortOrder: undefined }], [{ ...image, alt: undefined }]]) {
+    let publicCalls = 0
+    const load = sourceLoader({ overrides: {
+      "@/lib/api/admin/auth": { adminApiFetch: async () => ({ ...base, images }) },
+      "@/lib/api/client": { ApiError: class extends Error {}, apiFetch: async () => { publicCalls++; return { ...base, images: [] } } },
+    } })
+    await assert.rejects(load("@/lib/api/admin/products").getAdminProduct(base.id), /повну галерею/)
+    assert.equal(publicCalls, 0)
+  }
+  for (const images of [[], [image]]) {
+    const load = sourceLoader({ overrides: { "@/lib/api/admin/auth": { adminApiFetch: async () => ({ ...base, images }) } } })
+    assert.deepEqual((await load("@/lib/api/admin/products").getAdminProduct(base.id)).images, images)
+  }
+  const unauthorized = sourceLoader({ overrides: { "@/lib/api/admin/auth": { adminApiFetch: async () => { throw new Error("Unauthorized") } } } })
+  await assert.rejects(unauthorized("@/lib/api/admin/products").getAdminProduct(base.id), /Unauthorized/)
+})
+
+// Drive real component handlers with persistent hook slots and deferred HTTP responses.
+function adminEditorHarness() {
+  const slots = []
+  let cursor = 0
+  const requests = []
+  const Form = () => null
+  const load = sourceLoader({
+    fetch: (url, init) => new Promise((resolve, reject) => requests.push({ url, init, resolve, reject })),
+    overrides: {
+      react: { ...React,
+        useState: initial => {
+          const index = cursor++
+          if (!(index in slots)) slots[index] = typeof initial === "function" ? initial() : initial
+          return [slots[index], next => { slots[index] = typeof next === "function" ? next(slots[index]) : next }]
+        },
+        useRef: initial => { const index = cursor++; return slots[index] ??= { current: initial } },
+        useMemo: compute => compute(), useCallback: callback => callback, useEffect() {},
+      },
+      "@/components/admin/products/ProductForm": { ProductForm: Form },
+    },
+  })
+  const ProductsAdmin = load("@/components/admin/products/ProductsAdmin").ProductsAdmin
+  const first = { ...product(1), categoryId: "category", supplierId: "supplier", sku: "SKU-1", dropPrice: 100, images: [{ id: "photo-1", url: "https://cdn.test/photo.jpg", alt: null, sortOrder: 0 }] }
+  const second = { ...first, id: "p-2", name: "Другий товар" }
+  const props = { initialPage: { items: [first, second], totalCount: 2, pageNumber: 1, pageSize: 25, totalPages: 1 }, categories: [], suppliers: [] }
+  function render() { cursor = 0; return ProductsAdmin(props) }
+  function find(node, predicate) {
+    if (!node || typeof node !== "object") return undefined
+    if (predicate(node)) return node
+    for (const child of [node.props?.children].flat(Infinity)) { const match = find(child, predicate); if (match) return match }
+  }
+  return {
+    requests, first, second,
+    edit: value => find(render(), node => node.props?.["aria-label"] === `Редагувати ${value.name}`).props.onClick(),
+    create: () => find(render(), node => [node.props?.children].flat().includes("Додати товар")).props.onClick(),
+    form: () => find(render(), node => node.type === Form),
+    isOpening: value => find(render(), node => node.props?.["aria-label"] === `Редагувати ${value.name}`).props["aria-busy"],
+    error: () => find(render(), node => node.props?.role === "alert"),
+  }
+}
+const flushAdminRequest = () => new Promise(resolve => setImmediate(resolve))
+
+test("late edit response cannot overwrite a creation form or reopen a closed form", async () => {
+  const editor = adminEditorHarness()
+  editor.edit(editor.first)
+  editor.create()
+  const creation = editor.form()
+  assert.equal(creation.props.product, null)
+  assert.equal(editor.requests[0].init.signal.aborted, true)
+  editor.requests[0].resolve(Response.json(editor.first))
+  await flushAdminRequest()
+  assert.equal(editor.form().props.product, null)
+
+  // An in-flight edit must also be invalidated by the form's Cancel action.
+  editor.edit(editor.second)
+  editor.form().props.onCancel()
+  editor.requests[1].resolve(Response.json(editor.second))
+  await flushAdminRequest()
+  assert.equal(editor.form(), undefined)
+  assert.equal(editor.error(), undefined)
+})
+
+test("stale edit failures cannot replace a newer edit and incomplete galleries stay closed", async () => {
+  const editor = adminEditorHarness()
+  editor.edit(editor.first)
+  editor.edit(editor.second)
+  editor.requests[1].resolve(Response.json(editor.second))
+  await flushAdminRequest()
+  assert.equal(editor.form().props.product.id, editor.second.id)
+  editor.requests[0].reject(new Error("Stale request failed"))
+  await flushAdminRequest()
+  assert.equal(editor.form().props.product.id, editor.second.id)
+  assert.equal(editor.error(), undefined)
+
+  editor.form().props.onCancel()
+  editor.edit(editor.first)
+  editor.requests[2].resolve(Response.json({ ...editor.first, images: [] }))
+  await flushAdminRequest()
+  assert.equal(editor.form(), undefined)
+  assert.match(editor.error().props.children, /повну галерею/)
+})
+
+test("a stale edit success cannot finish the newer request's loading state", async () => {
+  const editor = adminEditorHarness()
+  editor.edit(editor.first)
+  editor.edit(editor.second)
+  editor.requests[0].resolve(Response.json(editor.first))
+  await flushAdminRequest()
+  assert.equal(editor.form(), undefined)
+  assert.equal(editor.error(), undefined)
+  assert.equal(editor.isOpening(editor.second), true)
+  // The newer response is still accepted after the older request's finally ran.
+  editor.requests[1].resolve(Response.json(editor.second))
+  await flushAdminRequest()
+  assert.equal(editor.form().props.product.id, editor.second.id)
+})
